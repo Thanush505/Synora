@@ -1,0 +1,49 @@
+# Production Docker Compose stack: Caddy automatic-HTTPS reverse proxy + internal Synora.Relay
+# Never commit real .env or .p8 key files.
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - synora-relay
+    networks:
+      - relay_internal
+
+  synora-relay:
+    build:
+      context: ../..
+      dockerfile: relay/deploy/Dockerfile
+    image: synora-relay:0.2.0
+    restart: unless-stopped
+    env_file:
+      - ./synora-relay.env
+    environment:
+      - ASPNETCORE_URLS=http://+:5080
+    expose:
+      - "5080"
+    volumes:
+      - relay_data:/var/lib/synora-relay
+      - ./secrets:/etc/synora-relay:ro
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: "0.50"
+    networks:
+      - relay_internal
+
+volumes:
+  caddy_data:
+  caddy_config:
+  relay_data:
+
+networks:
+  relay_internal:
+    driver: bridge

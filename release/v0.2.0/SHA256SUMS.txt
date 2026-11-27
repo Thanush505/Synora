@@ -1,0 +1,2 @@
+76b9f7857df8dc42aa824fdf133175f5ac54fb1da3a034b585231e46c3fc86a0  artifacts/Synora_0.2.0.0_x64.msix
+aec1aa24c54a4c168dc8033b2e62d6d7f45d3bd0b3203c288343b334c315a43e  artifacts/Synora.Relay_0.2.0_deploy_bundle.zip

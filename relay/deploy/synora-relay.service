@@ -1,0 +1,31 @@
+[Unit]
+Description=Synora Relay Service
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=synora
+Group=synora
+WorkingDirectory=/opt/synora-relay
+EnvironmentFile=/etc/synora-relay/synora-relay.env
+ExecStart=/usr/bin/dotnet /opt/synora-relay/Synora.Relay.dll
+Restart=always
+RestartSec=5
+UMask=0077
+
+# Security sandboxing & resource limits
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+ReadWritePaths=/var/lib/synora-relay
+ReadOnlyPaths=/etc/synora-relay
+MemoryMax=256M
+CPUQuota=50%
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,42 @@
+# Build & package outputs
+bin/
+obj/
+AppPackages/
+BundleArtifacts/
+release/**/artifacts/
+*.msix
+*.msixbundle
+*.appxsym
+*.zip
+
+# IDE & OS metadata
+*.user
+*.suo
+.vs/
+.vscode/
+.DS_Store
+DerivedData/
+xcuserdata/
+ios/.build/
+ios/.swiftpm/
+ios/*.xcodeproj/project.xcworkspace/xcuserdata/
+ios/*.xcodeproj/xcuserdata/
+
+# Secrets, keys, certificates & environment files
+*.pfx
+*.cer
+*.p8
+*.pem
+*.key
+*.crt
+*.dpapi
+.env
+*.env
+!.env.example
+relay/deploy/secrets/
+
+# Runtime state, logs & backups
+*.log
+*.tmp
+*.corrupt
+relay/src/Synora.Relay/data/
