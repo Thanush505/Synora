@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 184" width="880" height="184" role="img" aria-label="Synora live notification pipeline from Windows 11 to iPhone via ntfy.sh">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0B0F1A"/>
+      <stop offset="50%" stop-color="#101626"/>
+      <stop offset="100%" stop-color="#0D111C"/>
+    </linearGradient>
+    <linearGradient id="accentGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="50%" stop-color="#6366F1"/>
+      <stop offset="100%" stop-color="#C084FC"/>
+    </linearGradient>
+    <linearGradient id="hubGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#19233C"/>
+      <stop offset="100%" stop-color="#111728"/>
+    </linearGradient>
+    <radialGradient id="centerGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#6366F1" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#6366F1" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Outer Frame -->
+  <rect x="1" y="1" width="878" height="182" rx="16" fill="url(#bgGrad)" stroke="#232D45" stroke-width="1.5"/>
+  <ellipse cx="440" cy="92" rx="190" ry="82" fill="url(#centerGlow)"/>
+
+  <!-- Left Card: Windows 11 Toast -->
+  <rect x="34" y="32" width="242" height="120" rx="12" fill="#141B2B" stroke="#283552" stroke-width="1.2"/>
+  <!-- Windows 4-tile icon -->
+  <rect x="52" y="48" width="6" height="6" rx="1" fill="#38BDF8"/>
+  <rect x="60" y="48" width="6" height="6" rx="1" fill="#38BDF8"/>
+  <rect x="52" y="56" width="6" height="6" rx="1" fill="#38BDF8"/>
+  <rect x="60" y="56" width="6" height="6" rx="1" fill="#38BDF8"/>
+  <text x="74" y="59" font-family="Segoe UI, -apple-system, BlinkMacSystemFont, sans-serif" font-size="10" font-weight="700" letter-spacing="1.1" fill="#7DD3FC">WINDOWS 11 TOAST</text>
+  <text x="52" y="86" font-family="Segoe UI, -apple-system, BlinkMacSystemFont, sans-serif" font-size="13.5" font-weight="600" fill="#F8FAFC">Visual Studio Code</text>
+  <text x="52" y="107" font-family="Segoe UI, -apple-system, BlinkMacSystemFont, sans-serif" font-size="11.5" fill="#94A3B8">Build succeeded • 0 warnings</text>
+  <circle cx="57" cy="131" r="3.5" fill="#34D399"/>
+  <text x="67" y="135" font-family="Segoe UI, -apple-system, BlinkMacSystemFont, sans-serif" font-size="10.5" font-weight="600" fill="#34D399">Live Toast Captured</text>
+
+  <!-- Left Connector: Windows -> Synora -->
+  <line x1="276" y1="92" x2="362" y2="92" stroke="#2B3958" stroke-width="2" stroke-dasharray="5 5"/>
+  <polygon points="360,87 368,92 360,97" fill="#6366F1"/>
+  <circle cx="280" cy="92" r="4" fill="#38BDF8">
+    <animate attributeName="cx" values="280;358" dur="2s" repeatCount="indefinite"/>
+    <animate attributeName="opacity" values="0;1;1;0" dur="2s" repeatCount="indefinite"/>
+  </circle>
+
+  <!-- Center Hub: Synora Engine -->
+  <rect x="368" y="22" width="144" height="140" rx="16" fill="url(#hubGrad)" stroke="url(#accentGrad)" stroke-width="1.6"/>
+  <!-- Bell + Signal Waves Icon -->
+  <path d="M440 44 C433.5 44 429 48.8 429 55.2 L429 61.5 C429 64.2 427.6 66.5 425.8 68.2 L425 69 L455 69 L454.2 68.2 C452.4 66.5 451 64.2 451 61.5 L451 55.2 C451 48.8 446.5 44 440 44 Z" fill="url(#accentGrad)"/>
+  <circle cx="440" cy="73" r="2.8" fill="#E2E8F0"/>
+  <path d="M454 47 A11 11 0 0 1 460 56" fill="none" stroke="#38BDF8" stroke-width="2" stroke-linecap="round"/>
+  <path d="M458 43 A16 16 0 0 1 466 56" fill="none" stroke="#C084FC" stroke-width="1.8" stroke-linecap="round" stroke-opacity="0.8"/>
+
+  <text x="440" y="99" text-anchor="middle" font-family="Segoe UI, -apple-system, BlinkMacSystemFont, sans-serif" font-size="16" font-weight="700" fill="#FFFFFF">Synora</text>
+  <text x="440" y="117" text-anchor="middle" font-family="Segoe UI, -apple-system, BlinkMacSystemFont, sans-serif" font-size="11" fill="#A5B4FC">Filter + HTTPS Push</text>
+  <rect x="392" y="128" width="96" height="20" rx="10" fill="#1E293B" stroke="#334155" stroke-width="1"/>
+  <text x="440" y="141.5" text-anchor="middle" font-family="Segoe UI, -apple-system, BlinkMacSystemFont, sans-serif" font-size="10" font-weight="600" fill="#38BDF8">Zero VPS Setup</text>
+
+  <!-- Right Connector: Synora -> iPhone -->
+  <line x1="512" y1="92" x2="598" y2="92" stroke="#2B3958" stroke-width="2" stroke-dasharray="5 5"/>
+  <polygon points="596,87 604,92 596,97" fill="#C084FC"/>
+  <circle cx="516" cy="92" r="4" fill="#C084FC">
+    <animate attributeName="cx" values="516;594" begin="1s" dur="2s" repeatCount="indefinite"/>
+    <animate attributeName="opacity" values="0;1;1;0" begin="1s" dur="2s" repeatCount="indefinite"/>
+  </circle>
+
+  <!-- Right Card: iPhone Lock Screen Push -->
+  <rect x="604" y="32" width="242" height="120" rx="12" fill="#141B2B" stroke="#283552" stroke-width="1.2"/>
+  <!-- Mini iPhone Icon -->
+  <rect x="622" y="46" width="10" height="16" rx="2.5" fill="none" stroke="#C084FC" stroke-width="1.5"/>
+  <line x1="625" y1="59" x2="629" y2="59" stroke="#C084FC" stroke-width="1.2" stroke-linecap="round"/>
+  <text x="640" y="59" font-family="Segoe UI, -apple-system, BlinkMacSystemFont, sans-serif" font-size="10" font-weight="700" letter-spacing="1.1" fill="#D8B4FE">IPHONE • NTFY.SH</text>
+  <text x="828" y="59" text-anchor="end" font-family="Segoe UI, -apple-system, BlinkMacSystemFont, sans-serif" font-size="10" fill="#64748B">now</text>
+  <text x="622" y="86" font-family="Segoe UI, -apple-system, BlinkMacSystemFont, sans-serif" font-size="13.5" font-weight="600" fill="#F8FAFC">VS Code: Build succeeded</text>
+  <text x="622" y="107" font-family="Segoe UI, -apple-system, BlinkMacSystemFont, sans-serif" font-size="11.5" fill="#94A3B8">Delivered instantly to Lock Screen</text>
+  <circle cx="627" cy="131" r="3.5" fill="#34D399"/>
+  <text x="637" y="135" font-family="Segoe UI, -apple-system, BlinkMacSystemFont, sans-serif" font-size="10.5" font-weight="600" fill="#34D399">Instant Push Received</text>
+</svg>

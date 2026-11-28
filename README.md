@@ -1,14 +1,65 @@
-# Synora (`v0.2.0`)
+<div align="center">
 
-**Seamlessly connected. Never miss a notification.**
+<img src="Synora/Assets/SynoraLogo.png" width="112" height="112" alt="Synora Logo" />
 
-Synora is a privacy-focused Windows 11 desktop application (`WinUI 3` / `.NET 10` / `MSIX`) that captures live Windows toast notifications and forwards them directly to your iPhone via **[ntfy.sh](https://ntfy.sh)** (or an optional self-hosted `Synora.Relay` + iOS companion app).
+# Synora
 
-- **Latest Release:** [Synora `v0.2.0`](https://github.com/Thanush505/Synora/releases/tag/v0.2.0)
+### **Your Windows 11 Desktop Notifications — Instantly on Your iPhone**
+
+*Seamlessly connected. Zero servers to host. Never miss a build, alert, or message when you step away from your PC.*
+
+<p>
+  <a href="https://github.com/Thanush505/Synora/releases/tag/v0.2.0">
+    <img src="https://img.shields.io/badge/Release-v0.2.0-6366F1?style=for-the-badge&logo=github&logoColor=white" alt="Release v0.2.0" />
+  </a>
+  <img src="https://img.shields.io/badge/Windows_11-x64_MSIX-0EA5E9?style=for-the-badge&logo=windows11&logoColor=white" alt="Windows 11 x64" />
+  <img src="https://img.shields.io/badge/WinUI_3-.NET_10-8B5CF6?style=for-the-badge&logo=dotnet&logoColor=white" alt="WinUI 3 .NET 10" />
+  <img src="https://img.shields.io/badge/Push_Route-ntfy.sh-10B981?style=for-the-badge&logo=apple&logoColor=white" alt="ntfy.sh to iPhone" />
+  <img src="https://img.shields.io/badge/Tests-98%2F98_Passing-22C55E?style=for-the-badge" alt="98/98 Tests Passing" />
+</p>
+
+<p>
+  <a href="https://github.com/Thanush505/Synora/releases/tag/v0.2.0"><b>⬇ Download v0.2.0</b></a>
+  &nbsp;•&nbsp;
+  <a href="#setup"><b>⚡ 5-Minute Setup</b></a>
+  &nbsp;•&nbsp;
+  <a href="#features"><b>✨ Features</b></a>
+  &nbsp;•&nbsp;
+  <a href="#architecture"><b>🏗 Architecture</b></a>
+  &nbsp;•&nbsp;
+  <a href="#docs"><b>📚 Docs</b></a>
+</p>
+
+<br />
+
+<img src="docs/assets/synora-flow.svg" width="100%" alt="Synora live notification pipeline from Windows 11 to iPhone" />
+
+</div>
+
+<br />
+
+<table>
+  <tr>
+    <td width="33%" valign="top">
+      <h4>⚡ Zero-Server Direct Push</h4>
+      <p>Forwards live Windows 11 toasts directly to the free <b>ntfy</b> iOS app over HTTPS — no VPS, domain, Caddy, or Apple Developer account needed.</p>
+    </td>
+    <td width="33%" valign="top">
+      <h4>🛡️ Privacy &amp; DPAPI Security</h4>
+      <p>Startup history is never re-sent, Microsoft <b>Phone Link</b> is permanently excluded to prevent echo loops, and optional tokens are encrypted via Windows DPAPI.</p>
+    </td>
+    <td width="33%" valign="top">
+      <h4>🎛️ Modern WinUI 3 Experience</h4>
+      <p>Clean dark desktop shell with per-app <b>Allowlist / Blocklist</b> rules, quiet system tray operation, auto-start on login, and live diagnostic logs.</p>
+    </td>
+  </tr>
+</table>
 
 ---
 
-## Key Features
+<a id="features"></a>
+
+## ✨ Key Features
 
 - **Direct `ntfy.sh` Forwarding (Zero Server Setup):** Push live Windows notifications straight to the official **ntfy** iPhone app over HTTPS (`https://ntfy.sh`) with no VPS, domain, reverse proxy, or Apple Developer account required.
 - **Modern WinUI 3 Desktop Interface:** Collapsible sidebar shell with dedicated **Overview**, **Forwarding**, **Capture**, **Applications**, **Activity**, **iPhone Relay**, and **Settings** views.
@@ -21,7 +72,7 @@ Synora is a privacy-focused Windows 11 desktop application (`WinUI 3` / `.NET 10
 
 ---
 
-## Prerequisites
+## 📋 Prerequisites
 
 - **Windows PC:** Windows 11 (`x64`, Build `19041+`; tested on Build `26200`) with **Developer Mode** enabled (**Settings → System → For developers → Developer Mode** — required for unsigned developer MSIX packages).
 - **iPhone:** Official **[ntfy](https://apps.apple.com/app/ntfy/id1625396347)** app from the iOS App Store (free).
@@ -29,7 +80,9 @@ Synora is a privacy-focused Windows 11 desktop application (`WinUI 3` / `.NET 10
 
 ---
 
-## Step-by-Step Setup Guide
+<a id="setup"></a>
+
+## ⚡ Step-by-Step Setup Guide
 
 ### 1. Install Synora on Windows 11
 
@@ -96,7 +149,9 @@ Open **Applications** in the left sidebar once notifications have been observed:
 
 ---
 
-## Architecture Overview
+<a id="architecture"></a>
+
+## 🏗 Architecture Overview
 
 ### Direct `ntfy.sh` Route (Primary)
 ```text
@@ -121,7 +176,9 @@ Windows 11 Toast Notification
 
 ---
 
-## Documentation
+<a id="docs"></a>
+
+## 📚 Documentation
 - [Windows Installation Guide](docs/WINDOWS_INSTALLATION_GUIDE.md)
 - [User, Privacy & Data Retention Guide](docs/USER_AND_PRIVACY_GUIDE.md)
 - [Troubleshooting Guide](docs/TROUBLESHOOTING.md)
