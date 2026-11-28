@@ -8,9 +8,9 @@ Run `Synora.Relay` (`ASP.NET Core .NET 10`) bound to loopback `127.0.0.1:5080` (
 ## Deployment Artifacts (`relay/deploy/`)
 - `appsettings.Production.json` — Production defaults (`AllowInsecureHttpForDevelopment: false`, `DeliveryProvider: "APNs"`).
 - `.env.example` — Environment template including `AllowedHosts`, `TeamId`, `KeyId`, `BundleId`, `UseSandbox` (`true` for Xcode `Debug` builds, `false` for TestFlight/Release), and `PrivateKeyPath`.
-- `Caddyfile.example` — Hardened Let's Encrypt TLS 1.2/1.3 reverse proxy with HSTS, `8KB` request limit, and `/health` probing.
+- `Caddyfile.example` / `Caddyfile.docker.example` — Hardened Let's Encrypt TLS 1.2/1.3 reverse proxy (`127.0.0.1:5080` for bare-metal, `synora-relay:5080` for Docker Compose).
 - `synora-relay.service` — Sandboxed `systemd` service (`UMask=0077`, `ProtectSystem=strict`, `MemoryMax=256M`, `CPUQuota=50%`).
-- `Dockerfile` & `docker-compose.production.yml` — Multi-stage non-root `.NET 10` container (`dotnet Synora.Relay.dll --healthcheck`) + Caddy TLS stack.
+- `Dockerfile` & `docker-compose.production.yml` — Multi-stage non-root `.NET 10` container (`--healthcheck`, `Relay__TrustedProxyCidrs`) + Caddy TLS stack.
 
 ## Automated Cutover Verification (From Windows)
 ```powershell

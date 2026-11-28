@@ -7,7 +7,7 @@
 | Artifact | Exact Path | Size (Bytes) | SHA-256 Digest | Status |
 |---|---|---|---|---|
 | **Windows MSIX Package (`0.2.0.0`, `win-x64`)** | `release/v0.2.0/artifacts/Synora_0.2.0.0_x64.msix` *(copied from `Synora/AppPackages/Synora_0.2.0.0_x64_Test/Synora_0.2.0.0_x64.msix`)* | `66,286,877` | `76b9f7857df8dc42aa824fdf133175f5ac54fb1da3a034b585231e46c3fc86a0` | **Generated & Verified** |
-| **Relay Deployment Bundle (`0.2.0`, `net10.0` + `deploy/` templates)** | `release/v0.2.0/artifacts/Synora.Relay_0.2.0_deploy_bundle.zip` | `139,418` | `aec1aa24c54a4c168dc8033b2e62d6d7f45d3bd0b3203c288343b334c315a43e` | **Generated & Smoke-Tested** |
+| **Relay Deployment Bundle (`0.2.0`, `net10.0` + `deploy/` templates)** | `release/v0.2.0/artifacts/Synora.Relay_0.2.0_deploy_bundle.zip` | `141,103` | `f0578544b4b4971f3dca02a6455e6097c010c6e1429e11e600a17b4dff036510` | **Generated & Verified** |
 | **iOS Companion Binary (`.app` / `.ipa`)** | *(None — requires macOS + Xcode + Apple Developer signing)* | — | — | **Not Produced (Source-Only in `ios/`)** |
 
 ---

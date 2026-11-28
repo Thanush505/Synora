@@ -1,3 +1,4 @@
+using System.Net;
 using System.Text;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -30,6 +31,22 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
     options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.ForwardLimit = 1;
+    string? trustedCidrs = builder.Configuration.GetValue<string>("Relay:TrustedProxyCidrs");
+    if (!string.IsNullOrWhiteSpace(trustedCidrs))
+    {
+        foreach (string rawEntry in trustedCidrs.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            if (IPAddress.TryParse(rawEntry, out IPAddress? singleIp))
+            {
+                options.KnownProxies.Add(singleIp);
+            }
+            else if (System.Net.IPNetwork.TryParse(rawEntry, out System.Net.IPNetwork network))
+            {
+                options.KnownIPNetworks.Add(network);
+            }
+        }
+    }
 });
 
 builder.Services.AddSingleton<IRelayStore>(sp =>

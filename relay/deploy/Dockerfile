@@ -5,7 +5,8 @@ WORKDIR /src
 COPY relay/src/Synora.Relay/Synora.Relay.csproj relay/src/Synora.Relay/
 RUN dotnet restore relay/src/Synora.Relay/Synora.Relay.csproj
 COPY relay/src/Synora.Relay/ relay/src/Synora.Relay/
-RUN dotnet publish relay/src/Synora.Relay/Synora.Relay.csproj -c Release -o /app/publish /p:UseAppHost=false
+RUN dotnet publish relay/src/Synora.Relay/Synora.Relay.csproj -c Release -o /app/publish /p:UseAppHost=false \
+    && rm -f /app/publish/appsettings.Development.json
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 WORKDIR /app

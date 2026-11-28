@@ -427,7 +427,8 @@ public sealed class RelayEndpointsAndSecurityTests : IDisposable
                     cfg.AddInMemoryCollection(new Dictionary<string, string?>
                     {
                         ["Relay:StorageFilePath"] = Path.Combine(dir, "prod-state.json"),
-                        ["Relay:AllowInsecureHttpForDevelopment"] = "false"
+                        ["Relay:AllowInsecureHttpForDevelopment"] = "false",
+                        ["Relay:TrustedProxyCidrs"] = "172.30.240.2/32,invalid-cidr-ignored"
                     });
                 });
             });

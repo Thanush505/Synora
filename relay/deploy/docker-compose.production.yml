@@ -8,13 +8,14 @@ services:
       - "80:80"
       - "443:443"
     volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro # Copy from Caddyfile.docker.example (reverse_proxy synora-relay:5080)
       - caddy_data:/data
       - caddy_config:/config
     depends_on:
       - synora-relay
     networks:
-      - relay_internal
+      relay_internal:
+        ipv4_address: 172.30.240.2
 
   synora-relay:
     build:
@@ -26,6 +27,7 @@ services:
       - ./synora-relay.env
     environment:
       - ASPNETCORE_URLS=http://+:5080
+      - Relay__TrustedProxyCidrs=172.30.240.2/32
     expose:
       - "5080"
     volumes:
@@ -47,3 +49,6 @@ volumes:
 networks:
   relay_internal:
     driver: bridge
+    ipam:
+      config:
+        - subnet: 172.30.240.0/28

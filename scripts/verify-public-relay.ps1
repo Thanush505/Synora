@@ -41,7 +41,14 @@ if ($ExpectedApnsEnvironment -ne 'any' -and $health.apnsEnvironment -ne $Expecte
     throw "APNs environment mismatch: Relay is '$($health.apnsEnvironment)', expected '$ExpectedApnsEnvironment'."
 }
 
-Write-Host "=== 3. Unauthenticated Endpoint Protection Check ==="
+Write-Host "=== 3. Plaintext HTTP Rejection / Redirect Check ==="
+$plainCode = & $curl -sS -o NUL -w '%{http_code}' "http://$($uri.Host)/health"
+Write-Host "Plaintext GET http://$($uri.Host)/health -> HTTP $plainCode"
+if ([int]$plainCode -eq 200) {
+    throw "SECURITY FAILURE: Relay served HTTP 200 over plaintext HTTP instead of redirecting (301/308) or rejecting (426)."
+}
+
+Write-Host "=== 4. Unauthenticated Endpoint Protection Check ==="
 $unauthCode = & $curl -sS -o NUL -w '%{http_code}' -X POST "$($uri.AbsoluteUri.TrimEnd('/'))/api/v1/notifications"
 Write-Host "Unauthenticated POST /api/v1/notifications -> HTTP $unauthCode"
 if ([int]$unauthCode -ne 401) {
