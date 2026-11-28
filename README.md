@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="Synora/Assets/SynoraLogo.png" width="112" height="112" alt="Synora Logo" />
+<img src="docs/assets/synora-logo-rounded.png" width="112" height="112" alt="Synora Logo" />
 
 # Synora
 
@@ -15,7 +15,7 @@
   <img src="https://img.shields.io/badge/Windows_11-x64_MSIX-0EA5E9?style=for-the-badge&logo=windows11&logoColor=white" alt="Windows 11 x64" />
   <img src="https://img.shields.io/badge/WinUI_3-.NET_10-8B5CF6?style=for-the-badge&logo=dotnet&logoColor=white" alt="WinUI 3 .NET 10" />
   <img src="https://img.shields.io/badge/Push_Route-ntfy.sh-10B981?style=for-the-badge&logo=apple&logoColor=white" alt="ntfy.sh to iPhone" />
-  <img src="https://img.shields.io/badge/Tests-98%2F98_Passing-22C55E?style=for-the-badge" alt="98/98 Tests Passing" />
+  <img src="https://img.shields.io/badge/Tests-105%2F105_Passing-22C55E?style=for-the-badge" alt="105/105 Tests Passing" />
 </p>
 
 <p>
@@ -169,7 +169,7 @@ Windows 11 Toast Notification
 | Path | Description |
 |---|---|
 | `Synora/` | Windows 11 desktop application (`WinUI 3`, `.NET 10`, `MSIX`) |
-| `Synora.Tests/` | `98` xUnit unit & Windows DPAPI tests (`dotnet test .\Synora.sln -p:Platform=x64`) |
+| `Synora.Tests/` | `105` xUnit unit & Windows DPAPI tests (`dotnet test .\Synora.sln -p:Platform=x64`) |
 | `relay/` | Optional self-hosted `ASP.NET Core` (`.NET 10`) Relay (`22` integration tests + `Caddy`/`systemd`/`Docker` templates) |
 | `ios/` | Optional native `SwiftUI` (iOS 17+) companion app source for custom Relay + APNs pairing |
 | `docs/` & `TESTING.md` | Architecture, installation, privacy, Relay deployment, troubleshooting, and automated testing guides |
