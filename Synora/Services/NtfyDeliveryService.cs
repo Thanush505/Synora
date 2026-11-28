@@ -49,7 +49,8 @@ public sealed class NtfyDeliveryService : IDisposable
 
         HttpMessageHandler handler = httpMessageHandler ?? new SocketsHttpHandler
         {
-            PooledConnectionLifetime = TimeSpan.FromMinutes(2),
+            PooledConnectionLifetime = TimeSpan.FromMinutes(1),
+            PooledConnectionIdleTimeout = TimeSpan.FromSeconds(45),
             // Prevent credentials in Authorization headers from ever being forwarded across HTTP redirects.
             AllowAutoRedirect = false
         };

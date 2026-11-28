@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using Synora.Configuration;
 using Synora.Models;
 
@@ -121,9 +123,11 @@ public sealed class ForwardingPolicy
             }
         }
 
+        string reservationKey = ComputeReservationKey(notification);
+
         lock (_syncLock)
         {
-            if (!TryReserveIdCoreLocked(notification.NormalizedId))
+            if (!TryReserveIdCoreLocked(reservationKey))
             {
                 return new ForwardingDecision(
                     ForwardingDecisionKind.RejectDuplicate,
@@ -139,7 +143,29 @@ public sealed class ForwardingPolicy
     }
 
     /// <summary>
-    /// Atomically reserves a notification NormalizedId for non-ntfy outbound targets (such as Relay-only forwarding)
+    /// Computes a privacy-safe deduplication key combining NormalizedId and a SHA-256 digest of title/body.
+    /// Identical notifications produce the same key (deduplicated), while live in-place toast updates
+    /// carrying new content on the same NotificationId receive a distinct key so they are forwarded.
+    /// </summary>
+    public static string ComputeReservationKey(CapturedNotification notification)
+    {
+        ArgumentNullException.ThrowIfNull(notification);
+
+        string baseId = notification.NormalizedId;
+        if (string.IsNullOrWhiteSpace(baseId))
+        {
+            return string.Empty;
+        }
+
+        string title = notification.Title ?? string.Empty;
+        string body = notification.Body ?? string.Empty;
+        byte[] hash = SHA256.HashData(Encoding.UTF8.GetBytes($"{title}\0{body}"));
+        string shortSig = Convert.ToHexString(hash.AsSpan(0, 8));
+        return $"{baseId}|v:{shortSig}";
+    }
+
+    /// <summary>
+    /// Atomically reserves a notification key for non-ntfy outbound targets (such as Relay-only forwarding)
     /// when ntfy forwarding itself is disabled.
     /// </summary>
     public bool TryReserveId(string? normalizedId)
@@ -155,14 +181,14 @@ public sealed class ForwardingPolicy
         }
     }
 
-    private bool TryReserveIdCoreLocked(string normalizedId)
+    private bool TryReserveIdCoreLocked(string reservationKey)
     {
-        if (!_sentOrInFlightIds.Add(normalizedId))
+        if (!_sentOrInFlightIds.Add(reservationKey))
         {
             return false;
         }
 
-        _sentOrder.Enqueue(normalizedId);
+        _sentOrder.Enqueue(reservationKey);
         while (_sentOrder.Count > MaxTrackedForwardedIds)
         {
             string oldest = _sentOrder.Dequeue();
@@ -173,7 +199,30 @@ public sealed class ForwardingPolicy
     }
 
     /// <summary>
-    /// Releases an in-flight reservation when delivery fails so failed deliveries are not marked as completed.
+    /// Releases an in-flight reservation for a specific notification when delivery fails or is canceled.
+    /// </summary>
+    public void ReleaseOnFailure(CapturedNotification? notification)
+    {
+        if (notification is null)
+        {
+            return;
+        }
+
+        string key = ComputeReservationKey(notification);
+        if (string.IsNullOrWhiteSpace(key))
+        {
+            return;
+        }
+
+        lock (_syncLock)
+        {
+            _sentOrInFlightIds.Remove(key);
+            _sentOrInFlightIds.Remove(notification.NormalizedId);
+        }
+    }
+
+    /// <summary>
+    /// Releases an in-flight reservation by NormalizedId or reservation key when delivery fails.
     /// </summary>
     public void ReleaseOnFailure(string? normalizedId)
     {
@@ -184,7 +233,29 @@ public sealed class ForwardingPolicy
 
         lock (_syncLock)
         {
-            _sentOrInFlightIds.Remove(normalizedId);
+            if (_sentOrInFlightIds.Remove(normalizedId))
+            {
+                return;
+            }
+
+            string prefix = $"{normalizedId}|v:";
+            List<string>? matches = null;
+            foreach (string existing in _sentOrInFlightIds)
+            {
+                if (existing.StartsWith(prefix, StringComparison.Ordinal))
+                {
+                    matches ??= [];
+                    matches.Add(existing);
+                }
+            }
+
+            if (matches is not null)
+            {
+                foreach (string match in matches)
+                {
+                    _sentOrInFlightIds.Remove(match);
+                }
+            }
         }
     }
 }

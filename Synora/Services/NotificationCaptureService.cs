@@ -18,9 +18,17 @@ public interface INotificationCaptureEvents
 }
 
 /// <summary>
+/// Optional event contract for live in-place updates to previously observed Windows notifications.
+/// </summary>
+public interface INotificationUpdateEvents
+{
+    event EventHandler<CapturedNotification>? NotificationUpdated;
+}
+
+/// <summary>
 /// Retrieves accessible Windows toast notifications and monitors live notification changes via UserNotificationListener.
 /// </summary>
-public sealed class NotificationCaptureService : INotificationCaptureEvents, IDisposable
+public sealed class NotificationCaptureService : INotificationCaptureEvents, INotificationUpdateEvents, IDisposable
 {
     private const string ListenerTypeName = "Windows.UI.Notifications.Management.UserNotificationListener";
 
@@ -381,26 +389,12 @@ public sealed class NotificationCaptureService : INotificationCaptureEvents, IDi
 
                     if (notification is null)
                     {
-                        _logger.Warning("Capture", $"GetNotification returned null for NotificationId={args.UserNotificationId} (may have been dismissed immediately).");
+                        _logger.Info("Capture", $"GetNotification returned null on initial attempt for NotificationId={args.UserNotificationId}; scheduling single 50ms retry.");
+                        _ = RetryFetchNullNotificationAsync(sender, args.UserNotificationId);
                         return;
                     }
 
-                    NotificationProcessingResult result = ProcessIncomingNotification(notification, NotificationCaptureOrigin.LiveEvent);
-                    if (result.Outcome != NotificationProcessingOutcome.Accepted || result.Notification is null)
-                    {
-                        return;
-                    }
-
-                    CapturedNotification captured = result.Notification;
-                    bool updatedExisting = TrackNotification(captured, out bool isNew);
-                    if (isNew)
-                    {
-                        NotificationCaptured?.Invoke(this, captured);
-                    }
-                    else if (updatedExisting)
-                    {
-                        NotificationUpdated?.Invoke(this, captured);
-                    }
+                    DispatchLiveNotification(notification);
 
                     break;
                 }
@@ -430,6 +424,56 @@ public sealed class NotificationCaptureService : INotificationCaptureEvents, IDi
         catch (Exception ex)
         {
             _logger.Error("Capture", $"Unhandled error processing NotificationChanged for Id={args.UserNotificationId}.", ex);
+        }
+    }
+
+    private void DispatchLiveNotification(UserNotification notification)
+    {
+        NotificationProcessingResult result = ProcessIncomingNotification(notification, NotificationCaptureOrigin.LiveEvent);
+        if (result.Outcome != NotificationProcessingOutcome.Accepted || result.Notification is null)
+        {
+            return;
+        }
+
+        CapturedNotification captured = result.Notification;
+        bool updatedExisting = TrackNotification(captured, out bool isNew);
+        if (isNew)
+        {
+            NotificationCaptured?.Invoke(this, captured);
+        }
+        else if (updatedExisting)
+        {
+            NotificationUpdated?.Invoke(this, captured);
+        }
+    }
+
+    private async Task RetryFetchNullNotificationAsync(UserNotificationListener sender, uint notificationId)
+    {
+        try
+        {
+            await Task.Delay(50).ConfigureAwait(false);
+
+            lock (_syncLock)
+            {
+                if (_isDisposed || !_isSubscribed || CurrentState is not (CaptureEngineState.Starting or CaptureEngineState.Running))
+                {
+                    return;
+                }
+            }
+
+            UserNotification? retryNotification = sender.GetNotification(notificationId);
+            if (retryNotification is null)
+            {
+                _logger.Warning("Capture", $"GetNotification returned null for NotificationId={notificationId} after retry (likely dismissed immediately).");
+                return;
+            }
+
+            _logger.Info("Capture", $"Recovered NotificationId={notificationId} on 50ms retry.");
+            DispatchLiveNotification(retryNotification);
+        }
+        catch (Exception ex)
+        {
+            _logger.Warning("Capture", $"Retry fetch failed for NotificationId={notificationId}: {ex.GetType().Name}.");
         }
     }
 
@@ -552,7 +596,13 @@ public sealed class NotificationCaptureService : INotificationCaptureEvents, IDi
         List<string?>? textElements = null;
         try
         {
-            NotificationBinding? toastBinding = userNotification.Notification?.Visual?.GetBinding(KnownNotificationBindings.ToastGeneric);
+            NotificationVisual? visual = userNotification.Notification?.Visual;
+            NotificationBinding? toastBinding = visual?.GetBinding(KnownNotificationBindings.ToastGeneric);
+            if (toastBinding is null && visual?.Bindings is { Count: > 0 } bindings)
+            {
+                toastBinding = bindings[0];
+            }
+
             if (toastBinding is not null)
             {
                 IReadOnlyList<AdaptiveNotificationText> elements = toastBinding.GetTextElements();
@@ -568,7 +618,7 @@ public sealed class NotificationCaptureService : INotificationCaptureEvents, IDi
         }
         catch (Exception ex)
         {
-            _logger.Warning("Capture", $"Could not extract ToastGeneric text elements for NotificationId={id}: {ex.GetType().Name}.");
+            _logger.Warning("Capture", $"Could not extract notification text elements for NotificationId={id}: {ex.GetType().Name}.");
         }
 
         return new RawNotificationData(

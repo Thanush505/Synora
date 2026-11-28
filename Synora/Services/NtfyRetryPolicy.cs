@@ -20,21 +20,29 @@ public enum NtfyFailureKind
 /// </summary>
 public sealed class NtfyRetryPolicy
 {
-    public static NtfyRetryPolicy Default { get; } = new();
+    public static NtfyRetryPolicy Default { get; } = new(
+        maxAttempts: 5,
+        initialRetryDelay: TimeSpan.FromSeconds(1),
+        maxRetryDelay: TimeSpan.FromSeconds(30),
+        maxJitter: TimeSpan.FromMilliseconds(250));
 
     public int MaxAttempts { get; }
     public TimeSpan InitialRetryDelay { get; }
     public TimeSpan MaxRetryDelay { get; }
+    public TimeSpan MaxJitter { get; }
 
     private readonly Func<TimeSpan, CancellationToken, Task> _delayAsync;
     private readonly Func<DateTimeOffset> _utcNowProvider;
+    private readonly Func<double> _jitterFractionProvider;
 
     public NtfyRetryPolicy(
         int maxAttempts = 3,
         TimeSpan? initialRetryDelay = null,
         TimeSpan? maxRetryDelay = null,
         Func<TimeSpan, CancellationToken, Task>? delayAsync = null,
-        Func<DateTimeOffset>? utcNowProvider = null)
+        Func<DateTimeOffset>? utcNowProvider = null,
+        TimeSpan? maxJitter = null,
+        Func<double>? jitterFractionProvider = null)
     {
         if (maxAttempts < 1)
         {
@@ -44,6 +52,7 @@ public sealed class NtfyRetryPolicy
         MaxAttempts = maxAttempts;
         InitialRetryDelay = initialRetryDelay ?? TimeSpan.FromSeconds(1);
         MaxRetryDelay = maxRetryDelay ?? TimeSpan.FromSeconds(15);
+        MaxJitter = maxJitter ?? TimeSpan.Zero;
 
         if (InitialRetryDelay < TimeSpan.Zero)
         {
@@ -55,8 +64,14 @@ public sealed class NtfyRetryPolicy
             throw new ArgumentOutOfRangeException(nameof(maxRetryDelay));
         }
 
+        if (MaxJitter < TimeSpan.Zero)
+        {
+            throw new ArgumentOutOfRangeException(nameof(maxJitter));
+        }
+
         _delayAsync = delayAsync ?? Task.Delay;
         _utcNowProvider = utcNowProvider ?? (() => DateTimeOffset.UtcNow);
+        _jitterFractionProvider = jitterFractionProvider ?? (() => Random.Shared.NextDouble());
     }
 
     public DateTimeOffset GetUtcNow() => _utcNowProvider();
@@ -103,15 +118,20 @@ public sealed class NtfyRetryPolicy
         int exponent = Math.Max(0, failedAttemptNumber - 1);
         double multiplier = Math.Pow(2, exponent);
         double backoffMs = InitialRetryDelay.TotalMilliseconds * multiplier;
-        TimeSpan backoff = TimeSpan.FromMilliseconds(Math.Min(backoffMs, MaxRetryDelay.TotalMilliseconds));
+        TimeSpan baseDelay = TimeSpan.FromMilliseconds(Math.Min(backoffMs, MaxRetryDelay.TotalMilliseconds));
 
         if (retryAfterHeaderDelay is { } serverDelay && serverDelay > TimeSpan.Zero)
         {
-            TimeSpan chosen = serverDelay > backoff ? serverDelay : backoff;
-            return chosen <= MaxRetryDelay ? chosen : MaxRetryDelay;
+            baseDelay = serverDelay > baseDelay ? serverDelay : baseDelay;
         }
 
-        return backoff;
+        if (MaxJitter > TimeSpan.Zero)
+        {
+            double fraction = Math.Clamp(_jitterFractionProvider(), 0.0, 1.0);
+            baseDelay += TimeSpan.FromMilliseconds(MaxJitter.TotalMilliseconds * fraction);
+        }
+
+        return baseDelay <= MaxRetryDelay ? baseDelay : MaxRetryDelay;
     }
 
     /// <summary>
