@@ -32,7 +32,7 @@
 
 <br />
 
-<img src="docs/assets/synora-flow.svg" width="100%" alt="Synora live notification pipeline from Windows 11 to iPhone" />
+<img src="docs/assets/synora-pipeline.svg" width="100%" alt="Synora live notification pipeline from Windows 11 to iPhone" />
 
 </div>
 
