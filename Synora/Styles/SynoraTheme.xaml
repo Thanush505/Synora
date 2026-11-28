@@ -1,0 +1,186 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- Core Dark Surface Hierarchy -->
+    <Color x:Key="SynoraCanvasColor">#FF111215</Color>
+    <Color x:Key="SynoraSidebarColor">#FF15171B</Color>
+    <Color x:Key="SynoraCardColor">#FF1A1D23</Color>
+    <Color x:Key="SynoraInsetColor">#FF20242C</Color>
+    <Color x:Key="SynoraHoverColor">#FF262B35</Color>
+    <Color x:Key="SynoraActiveNavColor">#FF232833</Color>
+    <Color x:Key="SynoraBorderColor">#FF2A2F3A</Color>
+    <Color x:Key="SynoraBorderStrongColor">#FF363D4B</Color>
+    <Color x:Key="SynoraDividerColor">#FF232730</Color>
+
+    <SolidColorBrush x:Key="SynoraCanvasBrush" Color="{StaticResource SynoraCanvasColor}" />
+    <SolidColorBrush x:Key="SynoraSidebarBrush" Color="{StaticResource SynoraSidebarColor}" />
+    <SolidColorBrush x:Key="SynoraCardBrush" Color="{StaticResource SynoraCardColor}" />
+    <SolidColorBrush x:Key="SynoraInsetBrush" Color="{StaticResource SynoraInsetColor}" />
+    <SolidColorBrush x:Key="SynoraHoverBrush" Color="{StaticResource SynoraHoverColor}" />
+    <SolidColorBrush x:Key="SynoraActiveNavBrush" Color="{StaticResource SynoraActiveNavColor}" />
+    <SolidColorBrush x:Key="SynoraBorderBrush" Color="{StaticResource SynoraBorderColor}" />
+    <SolidColorBrush x:Key="SynoraBorderStrongBrush" Color="{StaticResource SynoraBorderStrongColor}" />
+    <SolidColorBrush x:Key="SynoraDividerBrush" Color="{StaticResource SynoraDividerColor}" />
+
+    <!-- Text Hierarchy -->
+    <SolidColorBrush x:Key="SynoraTextPrimaryBrush" Color="#FFF8FAFC" />
+    <SolidColorBrush x:Key="SynoraTextSecondaryBrush" Color="#FF94A3B8" />
+    <SolidColorBrush x:Key="SynoraTextTertiaryBrush" Color="#FF64748B" />
+
+    <!-- Synora Brand Coral/Orange Accent -->
+    <Color x:Key="SynoraAccentColor">#FFF06A4E</Color>
+    <Color x:Key="SynoraAccentHoverColor">#FFF57E64</Color>
+    <Color x:Key="SynoraAccentPressedColor">#FFDA583D</Color>
+    <SolidColorBrush x:Key="SynoraAccentBrush" Color="{StaticResource SynoraAccentColor}" />
+    <SolidColorBrush x:Key="SynoraAccentHoverBrush" Color="{StaticResource SynoraAccentHoverColor}" />
+    <SolidColorBrush x:Key="SynoraAccentPressedBrush" Color="{StaticResource SynoraAccentPressedColor}" />
+    <SolidColorBrush x:Key="SynoraAccentSoftBrush" Color="#24F06A4E" />
+    <SolidColorBrush x:Key="SynoraAccentBorderBrush" Color="#55F06A4E" />
+
+    <!-- Native WinUI Accent Overrides -->
+    <SolidColorBrush x:Key="AccentButtonBackground" Color="#FFF06A4E" />
+    <SolidColorBrush x:Key="AccentButtonBackgroundPointerOver" Color="#FFF57E64" />
+    <SolidColorBrush x:Key="AccentButtonBackgroundPressed" Color="#FFDA583D" />
+    <SolidColorBrush x:Key="AccentButtonBackgroundDisabled" Color="#FF2A2F3A" />
+    <SolidColorBrush x:Key="AccentButtonForeground" Color="#FFFFFFFF" />
+    <SolidColorBrush x:Key="AccentButtonForegroundPointerOver" Color="#FFFFFFFF" />
+    <SolidColorBrush x:Key="AccentButtonForegroundPressed" Color="#FFFFFFFF" />
+    <SolidColorBrush x:Key="AccentButtonForegroundDisabled" Color="#FF64748B" />
+    <SolidColorBrush x:Key="AccentButtonBorderBrush" Color="#FFF57E64" />
+    <SolidColorBrush x:Key="AccentButtonBorderBrushPointerOver" Color="#FFF8927B" />
+    <SolidColorBrush x:Key="AccentButtonBorderBrushPressed" Color="#FFDA583D" />
+    <SolidColorBrush x:Key="ToggleSwitchFillOn" Color="#FFF06A4E" />
+    <SolidColorBrush x:Key="ToggleSwitchFillOnPointerOver" Color="#FFF57E64" />
+    <SolidColorBrush x:Key="ToggleSwitchFillOnPressed" Color="#FFDA583D" />
+
+    <!-- Semantic Status Palette -->
+    <SolidColorBrush x:Key="SynoraSuccessBrush" Color="#FF34D399" />
+    <SolidColorBrush x:Key="SynoraSuccessBgBrush" Color="#1E34D399" />
+    <SolidColorBrush x:Key="SynoraSuccessBorderBrush" Color="#4D34D399" />
+
+    <SolidColorBrush x:Key="SynoraWarningBrush" Color="#FFFBBF24" />
+    <SolidColorBrush x:Key="SynoraWarningBgBrush" Color="#1EFBBF24" />
+    <SolidColorBrush x:Key="SynoraWarningBorderBrush" Color="#4DFBBF24" />
+
+    <SolidColorBrush x:Key="SynoraErrorBrush" Color="#FFF87171" />
+    <SolidColorBrush x:Key="SynoraErrorBgBrush" Color="#1EF87171" />
+    <SolidColorBrush x:Key="SynoraErrorBorderBrush" Color="#4DF87171" />
+
+    <SolidColorBrush x:Key="SynoraInfoBrush" Color="#FF38BDF8" />
+    <SolidColorBrush x:Key="SynoraInfoBgBrush" Color="#1E38BDF8" />
+    <SolidColorBrush x:Key="SynoraInfoBorderBrush" Color="#4D38BDF8" />
+
+    <SolidColorBrush x:Key="SynoraNeutralBrush" Color="#FF94A3B8" />
+    <SolidColorBrush x:Key="SynoraNeutralBgBrush" Color="#1E94A3B8" />
+    <SolidColorBrush x:Key="SynoraNeutralBorderBrush" Color="#4094A3B8" />
+
+    <!-- Typography Styles -->
+    <Style x:Key="SynoraPageTitleStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="24" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{StaticResource SynoraTextPrimaryBrush}" />
+        <Setter Property="LineHeight" Value="30" />
+    </Style>
+
+    <Style x:Key="SynoraPageSubtitleStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="Foreground" Value="{StaticResource SynoraTextSecondaryBrush}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="LineHeight" Value="18" />
+    </Style>
+
+    <Style x:Key="SynoraSectionTitleStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{StaticResource SynoraTextPrimaryBrush}" />
+    </Style>
+
+    <Style x:Key="SynoraCardLabelStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="CharacterSpacing" Value="45" />
+        <Setter Property="Foreground" Value="{StaticResource SynoraTextTertiaryBrush}" />
+    </Style>
+
+    <Style x:Key="SynoraBodySecondaryStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="Foreground" Value="{StaticResource SynoraTextSecondaryBrush}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="LineHeight" Value="18" />
+    </Style>
+
+    <Style x:Key="SynoraMutedCaptionStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Foreground" Value="{StaticResource SynoraTextTertiaryBrush}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <Style x:Key="SynoraMonoTextStyle" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="Cascadia Mono, Consolas, Courier New" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Foreground" Value="{StaticResource SynoraTextSecondaryBrush}" />
+    </Style>
+
+    <!-- Surface Container Styles -->
+    <Style x:Key="SynoraCardStyle" TargetType="Border">
+        <Setter Property="Background" Value="{StaticResource SynoraCardBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource SynoraBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="12" />
+        <Setter Property="Padding" Value="20" />
+    </Style>
+
+    <Style x:Key="SynoraInsetCardStyle" TargetType="Border">
+        <Setter Property="Background" Value="{StaticResource SynoraInsetBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource SynoraBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Padding" Value="14,12" />
+    </Style>
+
+    <!-- Button Styles -->
+    <Style x:Key="SynoraPrimaryButtonStyle" TargetType="Button" BasedOn="{StaticResource AccentButtonStyle}">
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Padding" Value="16,8" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <Style x:Key="SynoraSecondaryButtonStyle" TargetType="Button">
+        <Setter Property="Background" Value="{StaticResource SynoraInsetBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource SynoraBorderStrongBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Foreground" Value="{StaticResource SynoraTextPrimaryBrush}" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Padding" Value="14,7" />
+        <Setter Property="FontWeight" Value="Medium" />
+    </Style>
+
+    <Style x:Key="SynoraDangerButtonStyle" TargetType="Button">
+        <Setter Property="Background" Value="#1EF87171" />
+        <Setter Property="BorderBrush" Value="#55F87171" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Foreground" Value="#FFFCA5A5" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Padding" Value="14,7" />
+        <Setter Property="FontWeight" Value="Medium" />
+    </Style>
+
+    <Style x:Key="SynoraSidebarNavButtonStyle" TargetType="Button">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Padding" Value="10,9" />
+        <Setter Property="CornerRadius" Value="8" />
+    </Style>
+
+    <Style x:Key="SynoraDividerStyle" TargetType="Border">
+        <Setter Property="Height" Value="1" />
+        <Setter Property="Background" Value="{StaticResource SynoraDividerBrush}" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+    </Style>
+
+</ResourceDictionary>

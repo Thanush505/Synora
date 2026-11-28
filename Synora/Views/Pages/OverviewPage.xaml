@@ -1,0 +1,368 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="Synora.Views.Pages.OverviewPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:Synora.Controls"
+    xmlns:models="using:Synora.Models"
+    xmlns:views="using:Synora.Views"
+    NavigationCacheMode="Disabled">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel MaxWidth="980"
+                    Margin="28,24,28,32"
+                    Spacing="20">
+
+            <!-- Page Header -->
+            <Grid ColumnSpacing="16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0" Spacing="4">
+                    <TextBlock Text="Overview" Style="{StaticResource SynoraPageTitleStyle}" />
+                    <TextBlock Text="Live system status, direct ntfy.sh delivery route, and recent Windows notification activity."
+                               Style="{StaticResource SynoraPageSubtitleStyle}" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <Button Style="{StaticResource SynoraSecondaryButtonStyle}"
+                            Click="OnGoToForwardingClick">
+                        <StackPanel Orientation="Horizontal" Spacing="7">
+                            <FontIcon Glyph="&#xE724;" FontSize="13" />
+                            <TextBlock Text="Configure ntfy" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Grid>
+
+            <!-- Hero Status Card -->
+            <Border Style="{StaticResource SynoraCardStyle}" Padding="0">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="4" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border x:Name="HeroAccentBar"
+                            Grid.Column="0"
+                            CornerRadius="12,0,0,12" />
+
+                    <Grid Grid.Column="1" Padding="22,20" ColumnSpacing="18" RowSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <StackPanel Grid.Row="0" Grid.Column="0" Spacing="6">
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <TextBlock x:Name="HeroTitleText"
+                                           FontSize="19"
+                                           FontWeight="SemiBold"
+                                           Foreground="{StaticResource SynoraTextPrimaryBrush}" />
+                                <controls:StatusPill x:Name="HeroStatusPill" />
+                            </StackPanel>
+                            <TextBlock x:Name="HeroSubtitleText"
+                                       Style="{StaticResource SynoraBodySecondaryStyle}" />
+                        </StackPanel>
+
+                        <Button x:Name="HeroPrimaryActionBtn"
+                                Grid.Row="0"
+                                Grid.Column="1"
+                                Style="{StaticResource SynoraPrimaryButtonStyle}"
+                                VerticalAlignment="Center"
+                                Click="OnHeroPrimaryActionClick" />
+
+                        <!-- Feedback InfoBar when testing from Overview -->
+                        <InfoBar Grid.Row="1"
+                                 Grid.Column="0"
+                                 Grid.ColumnSpan="2"
+                                 IsOpen="{x:Bind ViewModel.HasDeliveryFeedback, Mode=OneWay}"
+                                 Visibility="{x:Bind ViewModel.HasDeliveryFeedback, Mode=OneWay}"
+                                 Severity="{x:Bind GetFeedbackSeverity(ViewModel.IsDeliveryFeedbackError), Mode=OneWay}"
+                                 IsClosable="False"
+                                 Message="{x:Bind ViewModel.DeliveryFeedbackText, Mode=OneWay}" />
+                    </Grid>
+                </Grid>
+            </Border>
+
+            <!-- 3-Column Connection & Pipeline Status Strip -->
+            <Grid ColumnSpacing="14">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <!-- 1. Windows Capture -->
+                <Border Grid.Column="0" Style="{StaticResource SynoraCardStyle}" Padding="16">
+                    <StackPanel Spacing="10">
+                        <Grid ColumnSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="WINDOWS CAPTURE" Style="{StaticResource SynoraCardLabelStyle}" VerticalAlignment="Center" />
+                            <controls:StatusPill x:Name="CaptureCardPill" Grid.Column="1" />
+                        </Grid>
+
+                        <TextBlock Text="{x:Bind ViewModel.CaptureStatusMessage, Mode=OneWay}"
+                                   Style="{StaticResource SynoraBodySecondaryStyle}" />
+
+                        <Grid Padding="10,7" CornerRadius="6" Background="{StaticResource SynoraInsetBrush}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="Permission" Style="{StaticResource SynoraMutedCaptionStyle}" />
+                            <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.StatusBadgeText, Mode=OneWay}" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource SynoraTextPrimaryBrush}" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- 2. Direct ntfy.sh Delivery (Primary) -->
+                <Border Grid.Column="1" Style="{StaticResource SynoraCardStyle}" Padding="16">
+                    <StackPanel Spacing="10">
+                        <Grid ColumnSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="DIRECT NTFY.SH ROUTE" Style="{StaticResource SynoraCardLabelStyle}" VerticalAlignment="Center" />
+                            <controls:StatusPill x:Name="DeliveryCardPill" Grid.Column="1" />
+                        </Grid>
+
+                        <TextBlock Text="{x:Bind ViewModel.DeliveryStatusMessage, Mode=OneWay}"
+                                   Style="{StaticResource SynoraBodySecondaryStyle}" />
+
+                        <Grid Padding="10,7" CornerRadius="6" Background="{StaticResource SynoraInsetBrush}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="Session" Style="{StaticResource SynoraMutedCaptionStyle}" />
+                            <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.DeliveryStatsLabel, Mode=OneWay}" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource SynoraTextPrimaryBrush}" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- 3. Optional iPhone Relay (Explicitly Separate) -->
+                <Border Grid.Column="2" Style="{StaticResource SynoraCardStyle}" Padding="16">
+                    <StackPanel Spacing="10">
+                        <Grid ColumnSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="IPHONE RELAY (OPTIONAL)" Style="{StaticResource SynoraCardLabelStyle}" VerticalAlignment="Center" />
+                            <controls:StatusPill x:Name="RelayCardPill" Grid.Column="1" />
+                        </Grid>
+
+                        <TextBlock x:Name="RelaySummaryText"
+                                   Style="{StaticResource SynoraBodySecondaryStyle}" />
+
+                        <Grid Padding="10,7" CornerRadius="6" Background="{StaticResource SynoraInsetBrush}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="Required for ntfy" Style="{StaticResource SynoraMutedCaptionStyle}" />
+                            <TextBlock Grid.Column="1" Text="No" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource SynoraTextSecondaryBrush}" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- Quick Actions -->
+            <Border Style="{StaticResource SynoraCardStyle}" Padding="16,14">
+                <Grid ColumnSpacing="14">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <TextBlock Grid.Column="0"
+                               Text="QUICK ACTIONS"
+                               Style="{StaticResource SynoraCardLabelStyle}"
+                               VerticalAlignment="Center" />
+
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <Button Style="{StaticResource SynoraPrimaryButtonStyle}"
+                                Click="OnStartCaptureClick"
+                                IsEnabled="{x:Bind ViewModel.CanStartCapture, Mode=OneWay}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <ProgressRing Width="13" Height="13" IsActive="{x:Bind ViewModel.IsCaptureBusy, Mode=OneWay}" Visibility="{x:Bind ViewModel.IsCaptureBusy, Mode=OneWay}" />
+                                <TextBlock Text="Start Capture" />
+                            </StackPanel>
+                        </Button>
+
+                        <Button Style="{StaticResource SynoraSecondaryButtonStyle}"
+                                Content="Stop Capture"
+                                Click="OnStopCaptureClick"
+                                IsEnabled="{x:Bind ViewModel.CanStopCapture, Mode=OneWay}" />
+
+                        <Button Style="{StaticResource SynoraSecondaryButtonStyle}"
+                                Click="OnSendTestNotificationClick"
+                                IsEnabled="{x:Bind ViewModel.CanSendTestNotification, Mode=OneWay}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <ProgressRing Width="13" Height="13" IsActive="{x:Bind ViewModel.IsSendingTestNotification, Mode=OneWay}" Visibility="{x:Bind ViewModel.IsSendingTestNotification, Mode=OneWay}" />
+                                <TextBlock Text="Send Test Notification" />
+                            </StackPanel>
+                        </Button>
+
+                        <Button Style="{StaticResource SynoraSecondaryButtonStyle}"
+                                Content="App Filters"
+                                Click="OnGoToApplicationsClick" />
+
+                        <Button Style="{StaticResource SynoraSecondaryButtonStyle}"
+                                Content="Activity &amp; Logs"
+                                Click="OnGoToActivityClick" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Contextual Setup Guidance (only shown when action/setup items exist) -->
+            <Border x:Name="SetupGuidanceCard"
+                    Style="{StaticResource SynoraCardStyle}"
+                    Visibility="Collapsed">
+                <StackPanel Spacing="12">
+                    <Grid ColumnSpacing="10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="Setup &amp; Readiness Guidance" Style="{StaticResource SynoraSectionTitleStyle}" />
+                        <TextBlock Grid.Column="1" Text="Contextual checks from current state" Style="{StaticResource SynoraMutedCaptionStyle}" VerticalAlignment="Center" />
+                    </Grid>
+
+                    <ItemsRepeater x:Name="SetupGuidanceRepeater">
+                        <ItemsRepeater.Layout>
+                            <StackLayout Spacing="8" />
+                        </ItemsRepeater.Layout>
+                        <ItemsRepeater.ItemTemplate>
+                            <DataTemplate x:DataType="views:SetupGuidanceItem">
+                                <Border Style="{StaticResource SynoraInsetCardStyle}">
+                                    <Grid ColumnSpacing="12">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                            <TextBlock Text="{x:Bind Title}" FontSize="13.5" FontWeight="SemiBold" Foreground="{StaticResource SynoraTextPrimaryBrush}" />
+                                            <TextBlock Text="{x:Bind Description}" Style="{StaticResource SynoraMutedCaptionStyle}" />
+                                        </StackPanel>
+                                        <Button Grid.Column="1"
+                                                Style="{StaticResource SynoraSecondaryButtonStyle}"
+                                                Content="{x:Bind ActionLabel}"
+                                                Tag="{x:Bind ActionKey}"
+                                                Click="OnGuidanceActionClick"
+                                                VerticalAlignment="Center" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsRepeater.ItemTemplate>
+                    </ItemsRepeater>
+                </StackPanel>
+            </Border>
+
+            <!-- Recent Captured Activity Snapshot -->
+            <Border Style="{StaticResource SynoraCardStyle}">
+                <StackPanel Spacing="14">
+                    <Grid ColumnSpacing="10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Column="0" Spacing="2">
+                            <TextBlock Text="Recent Captured Notifications" Style="{StaticResource SynoraSectionTitleStyle}" />
+                            <TextBlock Text="Only live events arriving while capture is active are forwarded. Phone Link is always excluded."
+                                       Style="{StaticResource SynoraMutedCaptionStyle}" />
+                        </StackPanel>
+
+                        <Border Grid.Column="1" CornerRadius="10" Padding="10,4" Background="{StaticResource SynoraInsetBrush}" VerticalAlignment="Center">
+                            <TextBlock Text="{x:Bind ViewModel.NotificationCountLabel, Mode=OneWay}" Style="{StaticResource SynoraMutedCaptionStyle}" />
+                        </Border>
+
+                        <Button Grid.Column="2"
+                                Style="{StaticResource SynoraSecondaryButtonStyle}"
+                                Content="Open Feed"
+                                Click="OnGoToCaptureClick"
+                                VerticalAlignment="Center" />
+                    </Grid>
+
+                    <!-- Empty State -->
+                    <Border Visibility="{x:Bind ViewModel.IsEmptyStateVisible, Mode=OneWay}"
+                            Style="{StaticResource SynoraInsetCardStyle}"
+                            Padding="18">
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="No notifications captured in this session yet."
+                                       FontSize="13.5"
+                                       FontWeight="SemiBold"
+                                       Foreground="{StaticResource SynoraTextPrimaryBrush}" />
+                            <TextBlock Text="{x:Bind ViewModel.EmptyStateMessage, Mode=OneWay}"
+                                       Style="{StaticResource SynoraMutedCaptionStyle}" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Up to 4 most recent captured items -->
+                    <ItemsRepeater x:Name="RecentNotificationsRepeater"
+                                   Visibility="{x:Bind ViewModel.HasNotifications, Mode=OneWay}">
+                        <ItemsRepeater.Layout>
+                            <StackLayout Spacing="8" />
+                        </ItemsRepeater.Layout>
+                        <ItemsRepeater.ItemTemplate>
+                            <DataTemplate x:DataType="models:CapturedNotification">
+                                <Border Style="{StaticResource SynoraInsetCardStyle}">
+                                    <Grid ColumnSpacing="12">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0" Spacing="2">
+                                            <TextBlock Text="{x:Bind DisplaySource}"
+                                                       FontSize="12"
+                                                       FontWeight="SemiBold"
+                                                       Foreground="{StaticResource SynoraInfoBrush}"
+                                                       TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{x:Bind DisplayTitle}"
+                                                       FontSize="13.5"
+                                                       FontWeight="SemiBold"
+                                                       Foreground="{StaticResource SynoraTextPrimaryBrush}"
+                                                       TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{x:Bind DisplayBody}"
+                                                       Style="{StaticResource SynoraMutedCaptionStyle}"
+                                                       MaxLines="2"
+                                                       TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                        <Border Grid.Column="1"
+                                                CornerRadius="6"
+                                                Padding="7,3"
+                                                Background="{StaticResource SynoraCardBrush}"
+                                                VerticalAlignment="Top">
+                                            <TextBlock Text="{x:Bind OriginLabel}"
+                                                       FontSize="11"
+                                                       Foreground="{StaticResource SynoraTextSecondaryBrush}" />
+                                        </Border>
+                                        <TextBlock Grid.Column="2"
+                                                   Text="{x:Bind DisplayTimestamp}"
+                                                   Style="{StaticResource SynoraMonoTextStyle}"
+                                                   VerticalAlignment="Top" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsRepeater.ItemTemplate>
+                    </ItemsRepeater>
+                </StackPanel>
+            </Border>
+
+        </StackPanel>
+    </ScrollViewer>
+</Page>

@@ -1,42 +1,38 @@
 using System.ComponentModel;
 using System.Runtime.InteropServices;
-using System.Runtime.InteropServices.WindowsRuntime;
 using Microsoft.UI.Composition.SystemBackdrops;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
-using Microsoft.UI.Xaml.Media.Imaging;
+using Microsoft.UI.Xaml.Media.Animation;
 using Synora.Configuration;
 using Synora.Logging;
-using Synora.Models;
-using Synora.Services;
 using Synora.ViewModels;
+using Synora.Views.Pages;
 using Windows.Graphics;
-using Windows.Storage.Streams;
-using Windows.UI;
 using WinRT.Interop;
 
 namespace Synora.Views;
 
 /// <summary>
-/// Primary foundation window displaying Synora identity, permission workflow, and live notification capture.
+/// Primary desktop shell window hosting sidebar navigation, live status footer,
+/// page routing, and system tray hide/restore integration.
 /// </summary>
 public sealed partial class MainWindow : Window
 {
     private readonly AppLogger _logger;
-    private bool _allowClose;
+    private readonly PageNavigationContext _navContext;
+    private readonly SolidColorBrush _activeNavBg;
+    private readonly SolidColorBrush _activeNavBorder;
+    private readonly SolidColorBrush _transparentBrush = new(Windows.UI.Color.FromArgb(0, 0, 0, 0));
+    private readonly SolidColorBrush _primaryTextBrush = new(Windows.UI.Color.FromArgb(255, 248, 250, 252));
+    private readonly SolidColorBrush _secondaryTextBrush = new(Windows.UI.Color.FromArgb(255, 148, 163, 184));
 
-    private static readonly SolidColorBrush GrantedBrush = new(Color.FromArgb(255, 52, 211, 153));
-    private static readonly SolidColorBrush GrantedBgBrush = new(Color.FromArgb(36, 52, 211, 153));
-    private static readonly SolidColorBrush DeniedBrush = new(Color.FromArgb(255, 248, 113, 113));
-    private static readonly SolidColorBrush DeniedBgBrush = new(Color.FromArgb(36, 248, 113, 113));
-    private static readonly SolidColorBrush PendingBrush = new(Color.FromArgb(255, 251, 191, 36));
-    private static readonly SolidColorBrush PendingBgBrush = new(Color.FromArgb(36, 251, 191, 36));
-    private static readonly SolidColorBrush UnavailableBrush = new(Color.FromArgb(255, 148, 163, 184));
-    private static readonly SolidColorBrush UnavailableBgBrush = new(Color.FromArgb(36, 148, 163, 184));
-    private static readonly SolidColorBrush StartingBrush = new(Color.FromArgb(255, 56, 189, 248));
-    private static readonly SolidColorBrush StartingBgBrush = new(Color.FromArgb(36, 56, 189, 248));
+    private bool _allowClose;
+    private bool _isSidebarCollapsed;
+    private bool _userToggledSidebar;
+    private string _activeRoute = UiStateHelper.NavOverview;
 
     public MainViewModel ViewModel { get; }
 
@@ -53,6 +49,9 @@ public sealed partial class MainWindow : Window
         ViewModel = viewModel ?? throw new ArgumentNullException(nameof(viewModel));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
 
+        _activeNavBg = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 35, 40, 51));
+        _activeNavBorder = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 48, 55, 70));
+
         InitializeComponent();
 
         ViewModel.SetUiDispatcher(action =>
@@ -67,6 +66,8 @@ public sealed partial class MainWindow : Window
             }
         });
 
+        _navContext = new PageNavigationContext(ViewModel, NavigateTo, _logger);
+
         Title = AppMetadata.AppName;
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(AppTitleBar);
@@ -77,6 +78,9 @@ public sealed partial class MainWindow : Window
 
         AppWindow.Closing += OnAppWindowClosing;
         ViewModel.PropertyChanged += OnViewModelPropertyChanged;
+
+        UpdateFooterStatusIndicators();
+        NavigateTo(UiStateHelper.NavOverview, suppressTransition: true);
     }
 
     /// <summary>
@@ -136,6 +140,164 @@ public sealed partial class MainWindow : Window
         }
     }
 
+    public void NavigateTo(string routeKey) => NavigateTo(routeKey, suppressTransition: false);
+
+    private void NavigateTo(string routeKey, bool suppressTransition)
+    {
+        Type targetPage = routeKey switch
+        {
+            UiStateHelper.NavForwarding => typeof(ForwardingPage),
+            UiStateHelper.NavCapture => typeof(CapturePage),
+            UiStateHelper.NavApplications => typeof(ApplicationsPage),
+            UiStateHelper.NavActivity => typeof(ActivityPage),
+            UiStateHelper.NavRelay => typeof(RelayPage),
+            UiStateHelper.NavSettings => typeof(SettingsPage),
+            _ => typeof(OverviewPage)
+        };
+
+        string normalizedRoute = routeKey switch
+        {
+            UiStateHelper.NavForwarding or
+            UiStateHelper.NavCapture or
+            UiStateHelper.NavApplications or
+            UiStateHelper.NavActivity or
+            UiStateHelper.NavRelay or
+            UiStateHelper.NavSettings => routeKey,
+            _ => UiStateHelper.NavOverview
+        };
+
+        if (ContentFrame.CurrentSourcePageType == targetPage && !suppressTransition)
+        {
+            return;
+        }
+
+        string previousRoute = _activeRoute;
+        _activeRoute = normalizedRoute;
+        UpdateActiveNavVisuals();
+
+        NavigationTransitionInfo transition = suppressTransition
+            ? new SuppressNavigationTransitionInfo()
+            : new EntranceNavigationTransitionInfo();
+
+        try
+        {
+            NavigationErrorBanner.IsOpen = false;
+            NavigationErrorBanner.Visibility = Visibility.Collapsed;
+            ContentFrame.Navigate(targetPage, _navContext, transition);
+        }
+        catch (Exception ex)
+        {
+            _activeRoute = previousRoute;
+            UpdateActiveNavVisuals();
+            ReportNavigationFailure(normalizedRoute, targetPage, ex);
+        }
+    }
+
+    private void OnContentFrameNavigationFailed(object sender, Microsoft.UI.Xaml.Navigation.NavigationFailedEventArgs e)
+    {
+        e.Handled = true;
+        ReportNavigationFailure(_activeRoute, e.SourcePageType, e.Exception);
+    }
+
+    private void ReportNavigationFailure(string routeKey, Type targetPage, Exception ex)
+    {
+        _logger.Error("Navigation", $"Failed to navigate to route '{routeKey}' ({targetPage.Name}).", ex);
+        NavigationErrorBanner.Message = $"Could not load '{routeKey}' ({targetPage.Name}): {ex.Message}";
+        NavigationErrorBanner.Visibility = Visibility.Visible;
+        NavigationErrorBanner.IsOpen = true;
+    }
+
+    private void OnNavigationErrorBannerClosed(InfoBar sender, InfoBarClosedEventArgs args)
+    {
+        NavigationErrorBanner.Visibility = Visibility.Collapsed;
+    }
+
+    private void OnNavItemClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: string routeKey })
+        {
+            NavigateTo(routeKey);
+        }
+    }
+
+    private void OnToggleSidebarClick(object sender, RoutedEventArgs e)
+    {
+        _userToggledSidebar = true;
+        ApplySidebarCollapsed(!_isSidebarCollapsed);
+    }
+
+    private void OnRootSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (!_userToggledSidebar)
+        {
+            bool shouldCollapse = e.NewSize.Width < 860;
+            if (shouldCollapse != _isSidebarCollapsed)
+            {
+                ApplySidebarCollapsed(shouldCollapse);
+            }
+        }
+    }
+
+    private void ApplySidebarCollapsed(bool collapsed)
+    {
+        _isSidebarCollapsed = collapsed;
+        SidebarColumn.Width = new GridLength(collapsed ? 66 : 232);
+
+        Visibility labelVis = collapsed ? Visibility.Collapsed : Visibility.Visible;
+        SidebarSectionLabel.Visibility = labelVis;
+        NavOverviewText.Visibility = labelVis;
+        NavForwardingText.Visibility = labelVis;
+        NavCaptureText.Visibility = labelVis;
+        NavApplicationsText.Visibility = labelVis;
+        NavActivityText.Visibility = labelVis;
+        NavRelayText.Visibility = labelVis;
+        NavSettingsText.Visibility = labelVis;
+        SidebarStatusFooter.Visibility = labelVis;
+    }
+
+    private void UpdateActiveNavVisuals()
+    {
+        SetNavState(NavOverviewBtn, NavOverviewIndicator, NavOverviewText, _activeRoute == UiStateHelper.NavOverview);
+        SetNavState(NavForwardingBtn, NavForwardingIndicator, NavForwardingText, _activeRoute == UiStateHelper.NavForwarding);
+        SetNavState(NavCaptureBtn, NavCaptureIndicator, NavCaptureText, _activeRoute == UiStateHelper.NavCapture);
+        SetNavState(NavApplicationsBtn, NavApplicationsIndicator, NavApplicationsText, _activeRoute == UiStateHelper.NavApplications);
+        SetNavState(NavActivityBtn, NavActivityIndicator, NavActivityText, _activeRoute == UiStateHelper.NavActivity);
+        SetNavState(NavRelayBtn, NavRelayIndicator, NavRelayText, _activeRoute == UiStateHelper.NavRelay);
+        SetNavState(NavSettingsBtn, NavSettingsIndicator, NavSettingsText, _activeRoute == UiStateHelper.NavSettings);
+    }
+
+    private void SetNavState(Button button, Border indicator, TextBlock label, bool isActive)
+    {
+        button.Background = isActive ? _activeNavBg : _transparentBrush;
+        button.BorderBrush = isActive ? _activeNavBorder : _transparentBrush;
+        indicator.Visibility = isActive ? Visibility.Visible : Visibility.Collapsed;
+        label.Foreground = isActive ? _primaryTextBrush : _secondaryTextBrush;
+        label.FontWeight = isActive
+            ? Microsoft.UI.Text.FontWeights.SemiBold
+            : Microsoft.UI.Text.FontWeights.Normal;
+    }
+
+    private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(MainViewModel.CaptureState)
+            or nameof(MainViewModel.IsDeliveryActive)
+            or nameof(MainViewModel.HasDeliveryError)
+            or nameof(MainViewModel.DeliveryStatusBadgeText)
+            or nameof(MainViewModel.NtfyForwardingEnabled))
+        {
+            UpdateFooterStatusIndicators();
+        }
+    }
+
+    private void UpdateFooterStatusIndicators()
+    {
+        (SolidColorBrush capFg, _, _) = UiStateHelper.GetToneBrushes(UiStateHelper.GetCaptureTone(ViewModel.CaptureState));
+        FooterCaptureDot.Fill = capFg;
+
+        (SolidColorBrush delFg, _, _) = UiStateHelper.GetToneBrushes(UiStateHelper.GetDeliveryTone(ViewModel));
+        FooterDeliveryDot.Fill = delFg;
+    }
+
     private void OnAppWindowClosing(AppWindow sender, AppWindowClosingEventArgs args)
     {
         if (!_allowClose && (CanHideToTray?.Invoke() ?? false))
@@ -155,120 +317,6 @@ public sealed partial class MainWindow : Window
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool SetForegroundWindow(IntPtr hWnd);
-
-    public SolidColorBrush GetStatusBrush(NotificationAccessState state) => state switch
-    {
-        NotificationAccessState.AccessGranted => GrantedBrush,
-        NotificationAccessState.AccessDenied or NotificationAccessState.Error => DeniedBrush,
-        NotificationAccessState.NotRequested => PendingBrush,
-        _ => UnavailableBrush
-    };
-
-    public SolidColorBrush GetStatusBackgroundBrush(NotificationAccessState state) => state switch
-    {
-        NotificationAccessState.AccessGranted => GrantedBgBrush,
-        NotificationAccessState.AccessDenied or NotificationAccessState.Error => DeniedBgBrush,
-        NotificationAccessState.NotRequested => PendingBgBrush,
-        _ => UnavailableBgBrush
-    };
-
-    public SolidColorBrush GetCaptureStatusBrush(CaptureEngineState state) => state switch
-    {
-        CaptureEngineState.Running => GrantedBrush,
-        CaptureEngineState.Starting => StartingBrush,
-        CaptureEngineState.PermissionRequired => PendingBrush,
-        CaptureEngineState.Error => DeniedBrush,
-        _ => UnavailableBrush
-    };
-
-    public SolidColorBrush GetCaptureStatusBackgroundBrush(CaptureEngineState state) => state switch
-    {
-        CaptureEngineState.Running => GrantedBgBrush,
-        CaptureEngineState.Starting => StartingBgBrush,
-        CaptureEngineState.PermissionRequired => PendingBgBrush,
-        CaptureEngineState.Error => DeniedBgBrush,
-        _ => UnavailableBgBrush
-    };
-
-    public SolidColorBrush GetDeliveryStatusBrush(bool isActive, bool hasError) =>
-        hasError ? DeniedBrush :
-        isActive ? GrantedBrush :
-        UnavailableBrush;
-
-    public SolidColorBrush GetDeliveryStatusBackgroundBrush(bool isActive, bool hasError) =>
-        hasError ? DeniedBgBrush :
-        isActive ? GrantedBgBrush :
-        UnavailableBgBrush;
-
-    public InfoBarSeverity GetFeedbackSeverity(bool isError) =>
-        isError ? InfoBarSeverity.Error : InfoBarSeverity.Success;
-
-    public SolidColorBrush GetStartupStatusBrush(WindowsStartupStatus status) => status switch
-    {
-        WindowsStartupStatus.Enabled or WindowsStartupStatus.EnabledByPolicy => GrantedBrush,
-        WindowsStartupStatus.DisabledByUser => PendingBrush,
-        WindowsStartupStatus.DisabledByPolicy or WindowsStartupStatus.Error => DeniedBrush,
-        _ => UnavailableBrush
-    };
-
-    public SolidColorBrush GetStartupStatusBackgroundBrush(WindowsStartupStatus status) => status switch
-    {
-        WindowsStartupStatus.Enabled or WindowsStartupStatus.EnabledByPolicy => GrantedBgBrush,
-        WindowsStartupStatus.DisabledByUser => PendingBgBrush,
-        WindowsStartupStatus.DisabledByPolicy or WindowsStartupStatus.Error => DeniedBgBrush,
-        _ => UnavailableBgBrush
-    };
-
-    public SolidColorBrush GetFilteringModeBrush(int modeIndex) => modeIndex switch
-    {
-        1 => StartingBrush,
-        2 => PendingBrush,
-        _ => GrantedBrush
-    };
-
-    public SolidColorBrush GetFilteringModeBackgroundBrush(int modeIndex) => modeIndex switch
-    {
-        1 => StartingBgBrush,
-        2 => PendingBgBrush,
-        _ => GrantedBgBrush
-    };
-
-    public SolidColorBrush GetRelayStatusBrush(bool isConnected) =>
-        isConnected ? GrantedBrush : UnavailableBrush;
-
-    public SolidColorBrush GetRelayStatusBackgroundBrush(bool isConnected) =>
-        isConnected ? GrantedBgBrush : UnavailableBgBrush;
-
-    private async void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
-    {
-        if (e.PropertyName == nameof(MainViewModel.PairingQrPngBytes))
-        {
-            await UpdatePairingQrImageAsync(ViewModel.PairingQrPngBytes);
-        }
-    }
-
-    private async Task UpdatePairingQrImageAsync(byte[]? pngBytes)
-    {
-        if (pngBytes is null || pngBytes.Length == 0)
-        {
-            PairingQrImage.Source = null;
-            return;
-        }
-
-        try
-        {
-            using var stream = new InMemoryRandomAccessStream();
-            await stream.WriteAsync(pngBytes.AsBuffer());
-            stream.Seek(0);
-            var bitmap = new BitmapImage();
-            await bitmap.SetSourceAsync(stream);
-            PairingQrImage.Source = bitmap;
-        }
-        catch (Exception ex)
-        {
-            _logger.Warning("UI", $"Failed to render pairing QR image: {ex.Message}");
-        }
-    }
 
     private void TryConfigureMicaBackdrop()
     {
@@ -302,131 +350,11 @@ public sealed partial class MainWindow : Window
     {
         try
         {
-            AppWindow.Resize(new SizeInt32(820, 880));
+            AppWindow.Resize(new SizeInt32(1140, 780));
         }
         catch (Exception ex)
         {
             _logger.Warning("UI", $"Could not resize AppWindow: {ex.Message}");
         }
-    }
-
-    private async void OnPrimaryActionClick(object sender, RoutedEventArgs e)
-    {
-        switch (ViewModel.AccessState)
-        {
-            case NotificationAccessState.AccessDenied:
-                await ViewModel.OpenPermissionSettingsAsync();
-                break;
-
-            case NotificationAccessState.AccessUnavailable:
-            case NotificationAccessState.Error:
-                ViewModel.RefreshAccess();
-                break;
-
-            default:
-                await ViewModel.RequestAccessAsync();
-                break;
-        }
-    }
-
-    private void OnRefreshClick(object sender, RoutedEventArgs e)
-    {
-        ViewModel.RefreshAccess();
-    }
-
-    private async void OnOpenSettingsClick(object sender, RoutedEventArgs e)
-    {
-        await ViewModel.OpenPermissionSettingsAsync();
-    }
-
-    private async void OnStartCaptureClick(object sender, RoutedEventArgs e)
-    {
-        await ViewModel.StartCaptureAsync();
-    }
-
-    private void OnStopCaptureClick(object sender, RoutedEventArgs e)
-    {
-        ViewModel.StopCapture();
-    }
-
-    private void OnClearNotificationsClick(object sender, RoutedEventArgs e)
-    {
-        ViewModel.ClearNotifications();
-    }
-
-    private void OnTokenPasswordChanged(object sender, RoutedEventArgs e)
-    {
-        ViewModel.NtfyTokenInput = TokenPasswordBox.Password;
-    }
-
-    private async void OnSaveNtfyClick(object sender, RoutedEventArgs e)
-    {
-        ViewModel.NtfyTokenInput = TokenPasswordBox.Password;
-        await ViewModel.SaveNtfySettingsAsync();
-    }
-
-    private void OnRemoveNtfyTokenClick(object sender, RoutedEventArgs e)
-    {
-        ViewModel.RemoveNtfyToken();
-    }
-
-    private async void OnSendTestNotificationClick(object sender, RoutedEventArgs e)
-    {
-        ViewModel.NtfyTokenInput = TokenPasswordBox.Password;
-        await ViewModel.SendTestNotificationAsync();
-    }
-
-    private void OnAllowAppClick(object sender, RoutedEventArgs e)
-    {
-        if (sender is Button { Tag: string appKey })
-        {
-            ViewModel.SetAppRule(appKey, ApplicationForwardingRule.Allow);
-        }
-    }
-
-    private void OnBlockAppClick(object sender, RoutedEventArgs e)
-    {
-        if (sender is Button { Tag: string appKey })
-        {
-            ViewModel.SetAppRule(appKey, ApplicationForwardingRule.Block);
-        }
-    }
-
-    private void OnResetAppRuleClick(object sender, RoutedEventArgs e)
-    {
-        if (sender is Button { Tag: string appKey })
-        {
-            ViewModel.ResetAppRule(appKey);
-        }
-    }
-
-    private async void OnCheckRelayConnectionClick(object sender, RoutedEventArgs e)
-    {
-        await ViewModel.CheckRelayConnectionAsync();
-    }
-
-    private async void OnStartPairingClick(object sender, RoutedEventArgs e)
-    {
-        await ViewModel.StartPairingAsync();
-    }
-
-    private async void OnRefreshPairingStatusClick(object sender, RoutedEventArgs e)
-    {
-        await ViewModel.RefreshPairingStatusAsync();
-    }
-
-    private async void OnCancelPairingClick(object sender, RoutedEventArgs e)
-    {
-        await ViewModel.CancelPairingAsync();
-    }
-
-    private async void OnDisconnectPairedDeviceClick(object sender, RoutedEventArgs e)
-    {
-        await ViewModel.DisconnectPairedDeviceAsync();
-    }
-
-    private async void OnResetRelayConfigClick(object sender, RoutedEventArgs e)
-    {
-        await ViewModel.ResetRelayConfigurationAsync();
     }
 }
