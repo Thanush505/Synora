@@ -1,0 +1,2 @@
+b5820eb1c75fec5f6c07cc32dadf5f422d1b750d163a3bfdac884cccb5dd9a61  Synora_0.2.2.0_x64.msix
+ddab81eb423367b36ee191f6a8269de2b9a426c1cfaa1fa1ddfbb394b5368c14  Synora.appinstaller

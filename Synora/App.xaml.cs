@@ -98,6 +98,16 @@ public partial class App : Application
                 initialBearerToken: null,
                 filteringService: filteringService,
                 relayTarget: relayTarget);
+            var updateSettingsStore = new UpdateSettingsStore(_logger);
+            var releaseClient = new GitHubReleaseClient(_logger);
+            var packageVerifier = new UpdatePackageVerifier();
+            var appInstallerLauncher = new WindowsAppInstallerLauncher(_logger);
+            var updateService = new AppUpdateService(
+                updateSettingsStore,
+                releaseClient,
+                packageVerifier,
+                appInstallerLauncher,
+                _logger);
 
             _viewModel = new MainViewModel(
                 permissionService,
@@ -111,7 +121,8 @@ public partial class App : Application
                 relaySettingsStore,
                 relayCredentialStore,
                 relayDeliveryService,
-                _logger);
+                _logger,
+                updateService);
 
             _mainWindow = new MainWindow(_viewModel, _logger);
 

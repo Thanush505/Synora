@@ -229,6 +229,15 @@ public static partial class UiStateHelper
     public static StatusTone GetAppForwardingTone(bool willForward) =>
         willForward ? StatusTone.Success : StatusTone.Error;
 
+    public static StatusTone GetUpdateTone(UpdateState state) => state switch
+    {
+        UpdateState.UpToDate or UpdateState.ReadyToInstall => StatusTone.Success,
+        UpdateState.UpdateAvailable or UpdateState.InstallPendingRestart => StatusTone.Accent,
+        UpdateState.Checking or UpdateState.Downloading or UpdateState.Installing => StatusTone.Info,
+        UpdateState.Error => StatusTone.Error,
+        _ => StatusTone.Neutral
+    };
+
     public static StatusTone GetRelayTone(bool isConnected, bool isPaired) =>
         isConnected && isPaired ? StatusTone.Success :
         isConnected ? StatusTone.Info :

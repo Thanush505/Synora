@@ -1,0 +1,191 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-sign-and-release:
+    name: Build, Sign & Publish Synora MSIX Release
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate release tag and version consistency
+        id: version
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}"
+          if ($tag -notmatch '^v(\d+)\.(\d+)\.(\d+)$') {
+            Write-Error "Invalid release tag '$tag'. Expected semantic tag format vMAJOR.MINOR.PATCH (e.g. v0.2.2)."
+            exit 1
+          }
+
+          $semver = "$($Matches[1]).$($Matches[2]).$($Matches[3])"
+          $msixVersion = "$semver.0"
+
+          [xml]$manifest = Get-Content "Synora/Package.appxmanifest" -Raw
+          $manifestVersion = $manifest.Package.Identity.Version
+          $manifestName = $manifest.Package.Identity.Name
+          $manifestPublisher = $manifest.Package.Identity.Publisher
+
+          if ($manifestVersion -ne $msixVersion) {
+            Write-Error "Version mismatch: Package.appxmanifest has '$manifestVersion', expected '$msixVersion' for tag '$tag'."
+            exit 1
+          }
+
+          $metaContent = Get-Content "Synora/Configuration/AppMetadata.cs" -Raw
+          if ($metaContent -notmatch "ReleaseVersion\s*=\s*""$([regex]::Escape($semver))""") {
+            Write-Error "Version mismatch: AppMetadata.ReleaseVersion does not match '$semver'."
+            exit 1
+          }
+
+          "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "semver=$semver" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "msix_version=$msixVersion" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "pkg_name=$manifestName" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "pkg_publisher=$manifestPublisher" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          Write-Host "Validated release tag $tag -> MSIX $msixVersion ($manifestName, $manifestPublisher)"
+
+      - name: Verify signing secrets are configured
+        shell: pwsh
+        env:
+          CERT_B64: ${{ secrets.MSIX_SIGNING_CERT_BASE64 }}
+          CERT_PWD: ${{ secrets.MSIX_SIGNING_CERT_PASSWORD }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:CERT_B64) -or [string]::IsNullOrWhiteSpace($env:CERT_PWD)) {
+            Write-Error "Missing required signing secrets (MSIX_SIGNING_CERT_BASE64 / MSIX_SIGNING_CERT_PASSWORD). Refusing to publish unsigned production update."
+            exit 1
+          }
+
+      - name: Setup .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore and run automated test suite
+        shell: pwsh
+        run: |
+          dotnet test Synora.Tests/Synora.Tests.csproj -c Release -p:Platform=x64 --verbosity minimal
+
+      - name: Build Release x64 MSIX package
+        shell: pwsh
+        run: |
+          dotnet build Synora/Synora.csproj -c Release -p:Platform=x64 -p:GenerateAppxPackageOnBuild=true -p:AppxPackageSigningEnabled=false --verbosity minimal
+
+      - name: Sign and verify MSIX package
+        shell: pwsh
+        env:
+          CERT_B64: ${{ secrets.MSIX_SIGNING_CERT_BASE64 }}
+          CERT_PWD: ${{ secrets.MSIX_SIGNING_CERT_PASSWORD }}
+        run: |
+          $msixVer = "${{ steps.version.outputs.msix_version }}"
+          $expectedPublisher = "${{ steps.version.outputs.pkg_publisher }}"
+          $msixSrc = "Synora/AppPackages/Synora_${msixVer}_x64_Test/Synora_${msixVer}_x64.msix"
+          if (-not (Test-Path $msixSrc)) {
+            Write-Error "Expected MSIX not found at '$msixSrc'."
+            exit 1
+          }
+
+          $outDir = Join-Path $env:RUNNER_TEMP "synora-release-out"
+          New-Item -ItemType Directory -Path $outDir -Force | Out-Null
+          $msixOut = Join-Path $outDir "Synora_${msixVer}_x64.msix"
+          Copy-Item -Path $msixSrc -Destination $msixOut -Force
+
+          $pfxPath = Join-Path $env:RUNNER_TEMP "synora-signing.pfx"
+          try {
+            [IO.File]::WriteAllBytes($pfxPath, [Convert]::FromBase64String($env:CERT_B64))
+
+            $signtool = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin" -Recurse -Filter "signtool.exe" -ErrorAction SilentlyContinue |
+              Where-Object { $_.FullName -match '\\x64\\signtool\.exe$' } |
+              Sort-Object FullName -Descending |
+              Select-Object -First 1 -ExpandProperty FullName
+
+            if (-not $signtool) {
+              Write-Error "Windows SDK signtool.exe (x64) not found on runner."
+              exit 1
+            }
+
+            & $signtool sign /fd SHA256 /f $pfxPath /p $env:CERT_PWD /tr http://timestamp.digicert.com /td SHA256 $msixOut
+            if ($LASTEXITCODE -ne 0) {
+              Write-Error "MSIX signing failed with exit code $LASTEXITCODE."
+              exit 1
+            }
+
+            $sig = Get-AuthenticodeSignature -FilePath $msixOut
+            if (-not $sig.SignerCertificate) {
+              Write-Error "Signature verification failed: no signer certificate found on signed MSIX."
+              exit 1
+            }
+
+            if ($sig.SignerCertificate.Subject -notmatch [regex]::Escape($expectedPublisher)) {
+              Write-Error "Signer certificate subject '$($sig.SignerCertificate.Subject)' does not match Package.appxmanifest Publisher '$expectedPublisher'."
+              exit 1
+            }
+
+            if ($sig.Status -eq 'HashMismatch' -or $sig.Status -eq 'NotSigned') {
+              Write-Error "MSIX signature integrity check failed: Status=$($sig.Status)."
+              exit 1
+            }
+
+            Write-Host "MSIX signed and verified (Status=$($sig.Status), Algorithm=$($sig.SignerCertificate.SignatureAlgorithm.FriendlyName))."
+          } finally {
+            if (Test-Path $pfxPath) { Remove-Item -Path $pfxPath -Force }
+          }
+
+      - name: Generate SHA256SUMS.txt, Synora.appinstaller, and release notes
+        shell: pwsh
+        run: |
+          $tag = "${{ steps.version.outputs.tag }}"
+          $msixVer = "${{ steps.version.outputs.msix_version }}"
+          $outDir = Join-Path $env:RUNNER_TEMP "synora-release-out"
+          $msixOut = Join-Path $outDir "Synora_${msixVer}_x64.msix"
+          $hash = (Get-FileHash -Path $msixOut -Algorithm SHA256).Hash.ToLowerInvariant()
+
+          "$hash  Synora_${msixVer}_x64.msix" | Set-Content -Path (Join-Path $outDir "SHA256SUMS.txt") -Encoding UTF8
+
+          ./scripts/Generate-AppInstaller.ps1 `
+            -Version $msixVer `
+            -ReleaseTag $tag `
+            -OutputPath (Join-Path $outDir "Synora.appinstaller")
+
+          $notesSource = "release/$tag/RELEASE_NOTES.md"
+          $notesOut = Join-Path $outDir "release-notes.md"
+          if (Test-Path $notesSource) {
+            Copy-Item -Path $notesSource -Destination $notesOut -Force
+          } else {
+            @(
+              "# Synora $tag",
+              "",
+              "**Version:** $msixVer",
+              "**Release Date:** $(Get-Date -Format 'yyyy-MM-dd')",
+              "",
+              "## Assets",
+              "- Synora_${msixVer}_x64.msix (SHA-256: $hash)",
+              "- Synora.appinstaller",
+              "- SHA256SUMS.txt"
+            ) | Set-Content -Path $notesOut -Encoding UTF8
+          }
+
+      - name: Publish GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "${{ steps.version.outputs.tag }}"
+          $msixVer = "${{ steps.version.outputs.msix_version }}"
+          $outDir = Join-Path $env:RUNNER_TEMP "synora-release-out"
+
+          gh release create $tag `
+            (Join-Path $outDir "Synora_${msixVer}_x64.msix") `
+            (Join-Path $outDir "Synora.appinstaller") `
+            (Join-Path $outDir "SHA256SUMS.txt") `
+            (Join-Path $outDir "release-notes.md") `
+            --title "Synora $tag" `
+            --notes-file (Join-Path $outDir "release-notes.md")

@@ -10,7 +10,7 @@ namespace Synora.Configuration;
 public static class AppMetadata
 {
     public const string AppName = "Synora";
-    public const string ReleaseVersion = "0.2.1";
+    public const string ReleaseVersion = "0.2.2";
     public const string Tagline = "Seamlessly connected. Never miss a notification.";
     public const string NotificationPrivacySettingsUri = "ms-settings:privacy-notifications";
 

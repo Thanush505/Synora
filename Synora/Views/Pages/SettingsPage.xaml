@@ -106,6 +106,178 @@
                 </StackPanel>
             </Border>
 
+            <!-- Application Updates (GitHub Releases + Windows App Installer) -->
+            <Border Style="{StaticResource SynoraCardStyle}">
+                <StackPanel Spacing="16">
+                    <Grid ColumnSpacing="10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Spacing="2">
+                            <TextBlock Text="Application Updates" Style="{StaticResource SynoraSectionTitleStyle}" />
+                            <TextBlock Text="{x:Bind ViewModel.UpdateStatusMessage, Mode=OneWay}"
+                                       Style="{StaticResource SynoraBodySecondaryStyle}" />
+                        </StackPanel>
+                        <controls:StatusPill x:Name="UpdateStatusPill" Grid.Column="1" />
+                    </Grid>
+
+                    <!-- Version & Last Checked Metadata Strip -->
+                    <Border Style="{StaticResource SynoraInsetCardStyle}" Padding="14,10">
+                        <Grid ColumnSpacing="16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Spacing="2">
+                                <TextBlock Text="CURRENT VERSION" Style="{StaticResource SynoraCardLabelStyle}" />
+                                <TextBlock Text="{x:Bind ViewModel.AppVersion}" FontSize="13.5" FontWeight="SemiBold" Foreground="{StaticResource SynoraTextPrimaryBrush}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Spacing="2">
+                                <TextBlock Text="LATEST AVAILABLE" Style="{StaticResource SynoraCardLabelStyle}" />
+                                <TextBlock Text="{x:Bind ViewModel.LatestAvailableVersionDisplay, Mode=OneWay}" FontSize="13.5" FontWeight="SemiBold" Foreground="{StaticResource SynoraTextPrimaryBrush}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" Spacing="2">
+                                <TextBlock Text="LAST CHECKED" Style="{StaticResource SynoraCardLabelStyle}" />
+                                <TextBlock Text="{x:Bind ViewModel.LastUpdateCheckedDisplay, Mode=OneWay}" Style="{StaticResource SynoraMonoTextStyle}" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- Download Progress Bar -->
+                    <ProgressBar Value="{x:Bind ViewModel.UpdateDownloadProgress, Mode=OneWay}"
+                                 Maximum="100"
+                                 Visibility="{x:Bind ViewModel.IsUpdateDownloading, Mode=OneWay}" />
+
+                    <!-- Update Error Callout -->
+                    <InfoBar IsOpen="{x:Bind ViewModel.HasUpdateError, Mode=OneWay}"
+                             Visibility="{x:Bind ViewModel.HasUpdateError, Mode=OneWay}"
+                             Severity="Error"
+                             IsClosable="False"
+                             Title="Update Issue"
+                             Message="{x:Bind ViewModel.UpdateErrorText, Mode=OneWay}" />
+
+                    <!-- Available Release Notes Panel -->
+                    <Border Visibility="{x:Bind ViewModel.IsUpdateAvailable, Mode=OneWay}"
+                            Style="{StaticResource SynoraInsetCardStyle}"
+                            Padding="14,12">
+                        <StackPanel Spacing="8">
+                            <Grid ColumnSpacing="10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                    <TextBlock Text="Release Notes" FontSize="13.5" FontWeight="SemiBold" Foreground="{StaticResource SynoraTextPrimaryBrush}" />
+                                    <TextBlock Text="{x:Bind ViewModel.UpdatePublishedDateDisplay, Mode=OneWay}" Style="{StaticResource SynoraMutedCaptionStyle}" VerticalAlignment="Center" />
+                                </StackPanel>
+                                <Border Grid.Column="1" CornerRadius="8" Padding="8,3" Background="{StaticResource SynoraCardBrush}" BorderBrush="{StaticResource SynoraBorderBrush}" BorderThickness="1">
+                                    <TextBlock Text="{x:Bind ViewModel.UpdateReleaseKindLabel, Mode=OneWay}" FontSize="11" Foreground="{StaticResource SynoraAccentBrush}" FontWeight="SemiBold" />
+                                </Border>
+                            </Grid>
+
+                            <TextBlock Text="{x:Bind ViewModel.UpdateReleaseNotes, Mode=OneWay}"
+                                       Style="{StaticResource SynoraBodySecondaryStyle}"
+                                       MaxLines="8"
+                                       TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Manual Update Actions -->
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button Style="{StaticResource SynoraPrimaryButtonStyle}"
+                                Click="OnCheckForUpdatesClick"
+                                IsEnabled="{x:Bind ViewModel.CanCheckForUpdates, Mode=OneWay}">
+                            <StackPanel Orientation="Horizontal" Spacing="7">
+                                <ProgressRing Width="13" Height="13" IsActive="{x:Bind ViewModel.IsUpdateBusy, Mode=OneWay}" Visibility="{x:Bind ViewModel.IsUpdateBusy, Mode=OneWay}" />
+                                <TextBlock Text="Check for Updates" />
+                            </StackPanel>
+                        </Button>
+
+                        <Button Style="{StaticResource SynoraSecondaryButtonStyle}"
+                                Content="Download Update"
+                                Click="OnDownloadUpdateClick"
+                                Visibility="{x:Bind ViewModel.IsUpdateAvailable, Mode=OneWay}"
+                                IsEnabled="{x:Bind ViewModel.CanDownloadUpdate, Mode=OneWay}" />
+
+                        <Button Style="{StaticResource SynoraPrimaryButtonStyle}"
+                                Content="Install Update"
+                                Click="OnInstallUpdateClick"
+                                Visibility="{x:Bind ViewModel.IsUpdateAvailable, Mode=OneWay}"
+                                IsEnabled="{x:Bind ViewModel.CanInstallUpdate, Mode=OneWay}" />
+
+                        <Button Style="{StaticResource SynoraSecondaryButtonStyle}"
+                                Content="Remind Me Later"
+                                Click="OnRemindMeLaterClick"
+                                Visibility="{x:Bind ViewModel.IsUpdateAvailable, Mode=OneWay}" />
+
+                        <Button Style="{StaticResource SynoraSecondaryButtonStyle}"
+                                Content="Release Notes"
+                                Click="OnOpenReleasePageClick" />
+                    </StackPanel>
+
+                    <Border Style="{StaticResource SynoraDividerStyle}" />
+
+                    <!-- Independent Automatic Update Preferences -->
+                    <Border Style="{StaticResource SynoraInsetCardStyle}">
+                        <Grid ColumnSpacing="16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                <TextBlock Text="Automatically check for updates" FontSize="13.5" FontWeight="SemiBold" Foreground="{StaticResource SynoraTextPrimaryBrush}" />
+                                <TextBlock Text="Check GitHub Releases quietly when Synora starts." Style="{StaticResource SynoraMutedCaptionStyle}" />
+                            </StackPanel>
+                            <ToggleSwitch Grid.Column="1" IsOn="{x:Bind ViewModel.AutoCheckForUpdates, Mode=TwoWay}" OnContent="On" OffContent="Off" VerticalAlignment="Center" />
+                        </Grid>
+                    </Border>
+
+                    <Border Style="{StaticResource SynoraInsetCardStyle}">
+                        <Grid ColumnSpacing="16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                <TextBlock Text="Automatically download available updates" FontSize="13.5" FontWeight="SemiBold" Foreground="{StaticResource SynoraTextPrimaryBrush}" />
+                                <TextBlock Text="Download and cryptographically verify new signed MSIX updates in the background." Style="{StaticResource SynoraMutedCaptionStyle}" />
+                            </StackPanel>
+                            <ToggleSwitch Grid.Column="1" IsOn="{x:Bind ViewModel.AutoDownloadUpdates, Mode=TwoWay}" OnContent="On" OffContent="Off" VerticalAlignment="Center" />
+                        </Grid>
+                    </Border>
+
+                    <Border Style="{StaticResource SynoraInsetCardStyle}">
+                        <Grid ColumnSpacing="16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                <TextBlock Text="Automatically install updates" FontSize="13.5" FontWeight="SemiBold" Foreground="{StaticResource SynoraTextPrimaryBrush}" />
+                                <TextBlock Text="Launch Windows App Installer automatically once a verified update finishes downloading (off by default)." Style="{StaticResource SynoraMutedCaptionStyle}" />
+                            </StackPanel>
+                            <ToggleSwitch Grid.Column="1" IsOn="{x:Bind ViewModel.AutoInstallUpdates, Mode=TwoWay}" OnContent="On" OffContent="Off" VerticalAlignment="Center" />
+                        </Grid>
+                    </Border>
+
+                    <Border Style="{StaticResource SynoraInsetCardStyle}">
+                        <Grid ColumnSpacing="16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                <TextBlock Text="Include beta / prerelease updates" FontSize="13.5" FontWeight="SemiBold" Foreground="{StaticResource SynoraTextPrimaryBrush}" />
+                                <TextBlock Text="Opt in to GitHub prerelease builds in addition to stable releases." Style="{StaticResource SynoraMutedCaptionStyle}" />
+                            </StackPanel>
+                            <ToggleSwitch Grid.Column="1" IsOn="{x:Bind ViewModel.IncludePrereleaseUpdates, Mode=TwoWay}" OnContent="On" OffContent="Off" VerticalAlignment="Center" />
+                        </Grid>
+                    </Border>
+                </StackPanel>
+            </Border>
+
             <!-- Application Information -->
             <Border Style="{StaticResource SynoraCardStyle}">
                 <StackPanel Spacing="14">

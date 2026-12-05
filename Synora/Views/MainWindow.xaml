@@ -278,15 +278,32 @@
                 </Grid>
             </Border>
 
-            <!-- Content Frame + Navigation Error Surface -->
+            <!-- Content Frame + Update & Navigation Error Surface -->
             <Grid Grid.Column="1" Background="{StaticResource SynoraCanvasBrush}">
                 <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
 
-                <InfoBar x:Name="NavigationErrorBanner"
+                <InfoBar x:Name="UpdateAvailableBanner"
                          Grid.Row="0"
+                         Margin="28,16,28,0"
+                         Severity="Informational"
+                         Title="Update Available"
+                         Message="{x:Bind ViewModel.InAppUpdateBannerText, Mode=OneWay}"
+                         IsOpen="{x:Bind ViewModel.ShowInAppUpdateBanner, Mode=OneWay}"
+                         Visibility="{x:Bind ViewModel.ShowInAppUpdateBanner, Mode=OneWay}"
+                         Closed="OnUpdateBannerClosed">
+                    <InfoBar.ActionButton>
+                        <Button Style="{StaticResource SynoraPrimaryButtonStyle}"
+                                Content="View Update"
+                                Click="OnViewUpdateFromBannerClick" />
+                    </InfoBar.ActionButton>
+                </InfoBar>
+
+                <InfoBar x:Name="NavigationErrorBanner"
+                         Grid.Row="1"
                          Margin="28,16,28,0"
                          Severity="Error"
                          Title="Navigation Error"
@@ -295,7 +312,7 @@
                          Closed="OnNavigationErrorBannerClosed" />
 
                 <Frame x:Name="ContentFrame"
-                       Grid.Row="1"
+                       Grid.Row="2"
                        Background="{StaticResource SynoraCanvasBrush}"
                        NavigationFailed="OnContentFrameNavigationFailed" />
             </Grid>

@@ -10,7 +10,7 @@
   <Identity
     Name="Synora.Desktop"
     Publisher="CN=SynoraDev"
-    Version="0.2.1.0" />
+    Version="0.2.2.0" />
 
   <Properties>
     <DisplayName>Synora</DisplayName>

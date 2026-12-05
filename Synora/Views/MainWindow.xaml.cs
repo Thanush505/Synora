@@ -212,6 +212,20 @@ public sealed partial class MainWindow : Window
         NavigationErrorBanner.Visibility = Visibility.Collapsed;
     }
 
+    private void OnUpdateBannerClosed(InfoBar sender, InfoBarClosedEventArgs args)
+    {
+        if (args.Reason == InfoBarCloseReason.CloseButton)
+        {
+            ViewModel.DismissUpdateBanner();
+        }
+    }
+
+    private void OnViewUpdateFromBannerClick(object sender, RoutedEventArgs e)
+    {
+        ViewModel.DismissUpdateBanner();
+        NavigateTo(UiStateHelper.NavSettings);
+    }
+
     private void OnNavItemClick(object sender, RoutedEventArgs e)
     {
         if (sender is Button { Tag: string routeKey })

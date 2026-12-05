@@ -24,6 +24,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private readonly RelaySettingsStore _relaySettingsStore;
     private readonly RelayCredentialStore _relayCredentialStore;
     private readonly RelayDeliveryService _relayDeliveryService;
+    private readonly AppUpdateService? _updateService;
     private readonly AppLogger _logger;
     private Action<Action> _uiDispatcher = static action => action();
 
@@ -111,6 +112,30 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private bool _isRelayFeedbackError;
     private string _relayFeedbackText = string.Empty;
 
+    private UpdateState _updateState = UpdateState.Idle;
+    private string _updateStatusBadgeText = "Not Checked";
+    private string _updateStatusMessage = "Check for updates to see if a newer version of Synora is available.";
+    private string _latestAvailableVersionDisplay = "—";
+    private string _lastUpdateCheckedDisplay = "Never";
+    private string _updateReleaseNotes = string.Empty;
+    private string _updatePublishedDateDisplay = string.Empty;
+    private string _updateReleaseHtmlUrl = $"https://github.com/{GitHubReleaseClient.DefaultRepository}/releases";
+    private string _updateReleaseKindLabel = string.Empty;
+    private bool _isUpdateAvailable;
+    private bool _isUpdateBusy;
+    private bool _isUpdateDownloading;
+    private double _updateDownloadProgress;
+    private bool _hasDownloadedUpdate;
+    private bool _hasUpdateError;
+    private string _updateErrorText = string.Empty;
+    private bool _showInAppUpdateBanner;
+    private string _inAppUpdateBannerText = string.Empty;
+    private bool _autoCheckForUpdates = true;
+    private bool _autoDownloadUpdates = true;
+    private bool _autoInstallUpdates;
+    private bool _includePrereleaseUpdates;
+    private bool _isApplyingUpdateSettings;
+
     public MainViewModel(
         NotificationPermissionService permissionService,
         NotificationCaptureService captureService,
@@ -123,7 +148,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
         RelaySettingsStore relaySettingsStore,
         RelayCredentialStore relayCredentialStore,
         RelayDeliveryService relayDeliveryService,
-        AppLogger logger)
+        AppLogger logger,
+        AppUpdateService? updateService = null)
     {
         _permissionService = permissionService ?? throw new ArgumentNullException(nameof(permissionService));
         _captureService = captureService ?? throw new ArgumentNullException(nameof(captureService));
@@ -137,6 +163,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         _relayCredentialStore = relayCredentialStore ?? throw new ArgumentNullException(nameof(relayCredentialStore));
         _relayDeliveryService = relayDeliveryService ?? throw new ArgumentNullException(nameof(relayDeliveryService));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _updateService = updateService;
 
         AppVersion = AppMetadata.GetDisplayVersion();
         PackageIdentityDisplay = AppMetadata.GetPackageFamilyName();
@@ -148,6 +175,10 @@ public sealed class MainViewModel : INotifyPropertyChanged
         _captureService.NotificationRemoved += OnNotificationRemoved;
         _forwardingCoordinator.DeliveryStatusChanged += OnDeliveryStatusChanged;
         _filteringService.SettingsChanged += OnFilterSettingsChanged;
+        if (_updateService is not null)
+        {
+            _updateService.StatusChanged += OnUpdateStatusChanged;
+        }
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -1200,6 +1231,299 @@ public sealed class MainViewModel : INotifyPropertyChanged
         private set => SetProperty(ref _hasLaunchFeedback, value);
     }
 
+    public UpdateState UpdateState
+    {
+        get => _updateState;
+        private set => SetProperty(ref _updateState, value);
+    }
+
+    public string UpdateStatusBadgeText
+    {
+        get => _updateStatusBadgeText;
+        private set => SetProperty(ref _updateStatusBadgeText, value);
+    }
+
+    public string UpdateStatusMessage
+    {
+        get => _updateStatusMessage;
+        private set => SetProperty(ref _updateStatusMessage, value);
+    }
+
+    public string LatestAvailableVersionDisplay
+    {
+        get => _latestAvailableVersionDisplay;
+        private set => SetProperty(ref _latestAvailableVersionDisplay, value);
+    }
+
+    public string LastUpdateCheckedDisplay
+    {
+        get => _lastUpdateCheckedDisplay;
+        private set => SetProperty(ref _lastUpdateCheckedDisplay, value);
+    }
+
+    public string UpdateReleaseNotes
+    {
+        get => _updateReleaseNotes;
+        private set => SetProperty(ref _updateReleaseNotes, value);
+    }
+
+    public string UpdatePublishedDateDisplay
+    {
+        get => _updatePublishedDateDisplay;
+        private set => SetProperty(ref _updatePublishedDateDisplay, value);
+    }
+
+    public string UpdateReleaseHtmlUrl
+    {
+        get => _updateReleaseHtmlUrl;
+        private set => SetProperty(ref _updateReleaseHtmlUrl, value);
+    }
+
+    public string UpdateReleaseKindLabel
+    {
+        get => _updateReleaseKindLabel;
+        private set => SetProperty(ref _updateReleaseKindLabel, value);
+    }
+
+    public bool IsUpdateAvailable
+    {
+        get => _isUpdateAvailable;
+        private set
+        {
+            if (SetProperty(ref _isUpdateAvailable, value))
+            {
+                OnPropertyChanged(nameof(CanDownloadUpdate));
+                OnPropertyChanged(nameof(CanInstallUpdate));
+            }
+        }
+    }
+
+    public bool IsUpdateBusy
+    {
+        get => _isUpdateBusy;
+        private set
+        {
+            if (SetProperty(ref _isUpdateBusy, value))
+            {
+                OnPropertyChanged(nameof(CanCheckForUpdates));
+                OnPropertyChanged(nameof(CanDownloadUpdate));
+                OnPropertyChanged(nameof(CanInstallUpdate));
+            }
+        }
+    }
+
+    public bool IsUpdateDownloading
+    {
+        get => _isUpdateDownloading;
+        private set => SetProperty(ref _isUpdateDownloading, value);
+    }
+
+    public double UpdateDownloadProgress
+    {
+        get => _updateDownloadProgress;
+        private set => SetProperty(ref _updateDownloadProgress, value);
+    }
+
+    public bool HasDownloadedUpdate
+    {
+        get => _hasDownloadedUpdate;
+        private set
+        {
+            if (SetProperty(ref _hasDownloadedUpdate, value))
+            {
+                OnPropertyChanged(nameof(CanDownloadUpdate));
+                OnPropertyChanged(nameof(CanInstallUpdate));
+            }
+        }
+    }
+
+    public bool HasUpdateError
+    {
+        get => _hasUpdateError;
+        private set => SetProperty(ref _hasUpdateError, value);
+    }
+
+    public string UpdateErrorText
+    {
+        get => _updateErrorText;
+        private set => SetProperty(ref _updateErrorText, value);
+    }
+
+    public bool ShowInAppUpdateBanner
+    {
+        get => _showInAppUpdateBanner;
+        private set => SetProperty(ref _showInAppUpdateBanner, value);
+    }
+
+    public string InAppUpdateBannerText
+    {
+        get => _inAppUpdateBannerText;
+        private set => SetProperty(ref _inAppUpdateBannerText, value);
+    }
+
+    public bool CanCheckForUpdates => _updateService is not null && !IsUpdateBusy;
+    public bool CanDownloadUpdate => _updateService is not null && IsUpdateAvailable && !IsUpdateBusy && !HasDownloadedUpdate;
+    public bool CanInstallUpdate => _updateService is not null && IsUpdateAvailable && !IsUpdateBusy;
+
+    public bool AutoCheckForUpdates
+    {
+        get => _autoCheckForUpdates;
+        set
+        {
+            if (SetProperty(ref _autoCheckForUpdates, value) && _isInitialized && !_isApplyingUpdateSettings)
+            {
+                PersistUpdatePreferences();
+            }
+        }
+    }
+
+    public bool AutoDownloadUpdates
+    {
+        get => _autoDownloadUpdates;
+        set
+        {
+            if (SetProperty(ref _autoDownloadUpdates, value) && _isInitialized && !_isApplyingUpdateSettings)
+            {
+                PersistUpdatePreferences();
+            }
+        }
+    }
+
+    public bool AutoInstallUpdates
+    {
+        get => _autoInstallUpdates;
+        set
+        {
+            if (SetProperty(ref _autoInstallUpdates, value) && _isInitialized && !_isApplyingUpdateSettings)
+            {
+                PersistUpdatePreferences();
+            }
+        }
+    }
+
+    public bool IncludePrereleaseUpdates
+    {
+        get => _includePrereleaseUpdates;
+        set
+        {
+            if (SetProperty(ref _includePrereleaseUpdates, value) && _isInitialized && !_isApplyingUpdateSettings)
+            {
+                PersistUpdatePreferences();
+            }
+        }
+    }
+
+    public async Task CheckForUpdatesAsync()
+    {
+        if (_updateService is null)
+        {
+            return;
+        }
+
+        await _updateService.CheckForUpdatesAsync(isAutomatic: false);
+    }
+
+    public async Task DownloadUpdateAsync()
+    {
+        if (_updateService is null)
+        {
+            return;
+        }
+
+        await _updateService.DownloadUpdateAsync();
+    }
+
+    public async Task InstallUpdateAsync()
+    {
+        if (_updateService is null)
+        {
+            return;
+        }
+
+        await _updateService.InstallUpdateAsync();
+    }
+
+    public void PostponeUpdate()
+    {
+        _updateService?.PostponeCurrentUpdate();
+    }
+
+    public void DismissUpdateBanner()
+    {
+        _updateService?.DismissInAppBanner();
+    }
+
+    private void PersistUpdatePreferences()
+    {
+        if (_updateService is null)
+        {
+            return;
+        }
+
+        if (!_updateService.UpdatePreferences(
+            _autoCheckForUpdates,
+            _autoDownloadUpdates,
+            _autoInstallUpdates,
+            _includePrereleaseUpdates,
+            out string? error))
+        {
+            HasUpdateError = true;
+            UpdateErrorText = error ?? "Could not save update preferences.";
+        }
+    }
+
+    private void OnUpdateStatusChanged(object? sender, UpdateStatusSnapshot snapshot)
+    {
+        _uiDispatcher(() => ApplyUpdateSnapshot(snapshot));
+    }
+
+    private void ApplyUpdateSnapshot(UpdateStatusSnapshot snapshot)
+    {
+        UpdateState = snapshot.State;
+        UpdateStatusBadgeText = snapshot.StatusBadgeText;
+        UpdateStatusMessage = snapshot.StatusMessage;
+        LatestAvailableVersionDisplay = !string.IsNullOrWhiteSpace(snapshot.LatestVersion)
+            ? snapshot.LatestVersion
+            : AppVersion;
+        LastUpdateCheckedDisplay = snapshot.LastCheckedUtc.HasValue
+            ? snapshot.LastCheckedUtc.Value.ToLocalTime().ToString("g")
+            : "Never";
+
+        IsUpdateBusy = snapshot.State is UpdateState.Checking or UpdateState.Downloading or UpdateState.Installing;
+        IsUpdateDownloading = snapshot.State == UpdateState.Downloading;
+        UpdateDownloadProgress = snapshot.DownloadProgressPercent;
+        HasDownloadedUpdate = !string.IsNullOrWhiteSpace(snapshot.DownloadedPackagePath)
+            && File.Exists(snapshot.DownloadedPackagePath);
+        HasUpdateError = !string.IsNullOrWhiteSpace(snapshot.ErrorMessage);
+        UpdateErrorText = snapshot.ErrorMessage ?? string.Empty;
+
+        GitHubReleaseInfo? rel = snapshot.AvailableRelease;
+        IsUpdateAvailable = rel is not null;
+        if (rel is not null)
+        {
+            UpdateReleaseNotes = rel.ReleaseNotes;
+            UpdatePublishedDateDisplay = rel.PublishedAtUtc.HasValue
+                ? $"Published {rel.PublishedAtUtc.Value.ToLocalTime():MMM d, yyyy}"
+                : string.Empty;
+            UpdateReleaseHtmlUrl = rel.HtmlUrl;
+            UpdateReleaseKindLabel = rel.IsMandatory
+                ? "Mandatory update"
+                : rel.IsPrerelease ? "Beta / Prerelease" : "Optional update";
+            InAppUpdateBannerText = snapshot.State == UpdateState.ReadyToInstall
+                ? $"Synora {rel.TagName} has been downloaded and verified. Open Settings to install."
+                : $"Synora {rel.TagName} is available. Open Settings to view release notes and update.";
+        }
+        else
+        {
+            UpdateReleaseNotes = string.Empty;
+            UpdatePublishedDateDisplay = string.Empty;
+            UpdateReleaseKindLabel = string.Empty;
+            InAppUpdateBannerText = string.Empty;
+        }
+
+        ShowInAppUpdateBanner = snapshot.ShowInAppBanner;
+    }
+
     public bool IsLaunchFeedbackError
     {
         get => _isLaunchFeedbackError;
@@ -1315,7 +1639,36 @@ public sealed class MainViewModel : INotifyPropertyChanged
             _isUpdatingLaunchSettings = false;
         }
 
+        if (_updateService is not null)
+        {
+            UpdateSettings updateSettings = _updateService.GetSettings();
+            _isApplyingUpdateSettings = true;
+            try
+            {
+                _autoCheckForUpdates = updateSettings.AutoCheckForUpdates;
+                OnPropertyChanged(nameof(AutoCheckForUpdates));
+                _autoDownloadUpdates = updateSettings.AutoDownloadUpdates;
+                OnPropertyChanged(nameof(AutoDownloadUpdates));
+                _autoInstallUpdates = updateSettings.AutoInstallUpdates;
+                OnPropertyChanged(nameof(AutoInstallUpdates));
+                _includePrereleaseUpdates = updateSettings.IncludePrereleases;
+                OnPropertyChanged(nameof(IncludePrereleaseUpdates));
+            }
+            finally
+            {
+                _isApplyingUpdateSettings = false;
+            }
+
+            ApplyUpdateSnapshot(_updateService.GetStatusSnapshot());
+            OnPropertyChanged(nameof(CanCheckForUpdates));
+        }
+
         _isInitialized = true;
+
+        if (_updateService is not null)
+        {
+            _ = _updateService.RunStartupCheckIfEnabledAsync();
+        }
 
         if (LaunchBehaviorPolicy.ShouldAutoStartCapture(launchSettings, _captureService.CurrentState))
         {
@@ -1742,6 +2095,11 @@ public sealed class MainViewModel : INotifyPropertyChanged
         _captureService.NotificationRemoved -= OnNotificationRemoved;
         _forwardingCoordinator.DeliveryStatusChanged -= OnDeliveryStatusChanged;
         _filteringService.SettingsChanged -= OnFilterSettingsChanged;
+        if (_updateService is not null)
+        {
+            _updateService.StatusChanged -= OnUpdateStatusChanged;
+            _updateService.Dispose();
+        }
         _forwardingCoordinator.Dispose();
         _captureService.Dispose();
         _relayDeliveryService.Dispose();
