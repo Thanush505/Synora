@@ -179,6 +179,13 @@ public sealed class MainViewModel : INotifyPropertyChanged
                 {
                     ShowFilterFeedback(isError: true, error ?? "Could not save notification filtering mode.");
                 }
+                else if (targetMode == NotificationFilteringMode.AllApplications
+                         && _filteringService.GetSnapshot().Applications.Any(a => a.Rule == ApplicationForwardingRule.Block))
+                {
+                    ShowFilterFeedback(
+                        isError: false,
+                        "All applications mode active — all eligible apps now forward. Saved Block rules remain stored and take effect in Blocklist mode.");
+                }
                 else
                 {
                     HasFilterFeedback = false;
@@ -693,24 +700,69 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
     public void SetAppRule(string appKey, ApplicationForwardingRule rule)
     {
-        if (!_filteringService.SetApplicationRule(appKey, rule, out string? error))
+        string appLabel = ResolveAppDisplayName(appKey);
+
+        if (!_filteringService.SetApplicationRule(appKey, rule, out string? error, out bool switchedToBlocklist))
         {
             ShowFilterFeedback(isError: true, error ?? "Could not update application rule.");
             return;
         }
 
-        HasFilterFeedback = false;
+        NotificationFilteringMode currentMode = _filteringService.GetSnapshot().Mode;
+
+        if (switchedToBlocklist)
+        {
+            ShowFilterFeedback(
+                isError: false,
+                $"Blocked {appLabel} and switched Filtering Mode to Blocklist. All other eligible applications continue forwarding.");
+        }
+        else if (rule == ApplicationForwardingRule.Block)
+        {
+            ShowFilterFeedback(
+                isError: false,
+                $"Blocked {appLabel} • Notifications excluded.");
+        }
+        else if (rule == ApplicationForwardingRule.Allow)
+        {
+            ShowFilterFeedback(
+                isError: false,
+                currentMode == NotificationFilteringMode.AllApplications
+                    ? $"Saved Allow rule for {appLabel} (switch Filtering Mode to Allowlist to forward only allowed apps)."
+                    : $"Allowed {appLabel} • Notifications will forward.");
+        }
+        else
+        {
+            HasFilterFeedback = false;
+        }
     }
 
     public void ResetAppRule(string appKey)
     {
+        string appLabel = ResolveAppDisplayName(appKey);
+
         if (!_filteringService.ResetApplicationRule(appKey, out string? error))
         {
             ShowFilterFeedback(isError: true, error ?? "Could not reset application rule.");
             return;
         }
 
-        HasFilterFeedback = false;
+        ShowFilterFeedback(isError: false, $"Reset forwarding rule for {appLabel} to mode default.");
+    }
+
+    private string ResolveAppDisplayName(string? appKey)
+    {
+        if (string.IsNullOrWhiteSpace(appKey))
+        {
+            return "application";
+        }
+
+        string trimmed = appKey.Trim();
+        KnownNotificationApplication? match = _filteringService
+            .GetSnapshot()
+            .Applications
+            .FirstOrDefault(a => string.Equals(a.AppKey, trimmed, StringComparison.OrdinalIgnoreCase));
+
+        return !string.IsNullOrWhiteSpace(match?.DisplayName) ? match.DisplayName : trimmed;
     }
 
     private void OnFilterSettingsChanged(object? sender, NotificationFilterSettings snapshot)

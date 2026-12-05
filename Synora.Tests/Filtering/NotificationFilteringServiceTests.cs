@@ -1,6 +1,7 @@
 using Synora.Configuration;
 using Synora.Services;
 using Synora.Tests.TestUtilities;
+using Synora.ViewModels;
 
 namespace Synora.Tests.Filtering;
 
@@ -199,5 +200,127 @@ public sealed class NotificationFilteringServiceTests
         Assert.DoesNotContain("ConfidentialVerificationCode_445566", savedJson);
         Assert.DoesNotContain("SensitiveSubject_998877", logText);
         Assert.DoesNotContain("ConfidentialVerificationCode_445566", logText);
+    }
+
+    [Fact]
+    public void BlockingWhatsAppInAllApplicationsMode_AutoSwitchesToBlocklist_ExcludesWhatsApp_PermitsOtherApps_AndPersistsAcrossRestart()
+    {
+        using var ws = new TestTempWorkspace();
+        string cfgPath = ws.GetFilePath("filter-settings.json");
+        var store = new NotificationFilterSettingsStore(ws.Logger, cfgPath);
+        var service = new NotificationFilteringService(store, ws.Logger);
+        var forwardingPolicy = new ForwardingPolicy();
+        var ntfySettings = new NtfySettings(true, "https://ntfy.example.test", "synora-test-topic");
+
+        var whatsApp = TestNotificationFactory.Create(
+            10,
+            aumid: "5319275A.WhatsAppDesktop_cv1g1gvanyjgm!App",
+            displayName: "WhatsApp");
+        var chrome = TestNotificationFactory.Create(
+            11,
+            aumid: "Chrome",
+            displayName: "Google Chrome");
+
+        service.ObserveApplication(whatsApp);
+        service.ObserveApplication(chrome);
+        Assert.Equal(NotificationFilteringMode.AllApplications, service.GetSnapshot().Mode);
+
+        // Click Block on WhatsApp while in AllApplications mode -> must auto-switch to Blocklist.
+        bool ok = service.SetApplicationRule(
+            "5319275A.WhatsAppDesktop_cv1g1gvanyjgm!App",
+            ApplicationForwardingRule.Block,
+            out string? error,
+            out bool switchedToBlocklist);
+
+        Assert.True(ok);
+        Assert.Null(error);
+        Assert.True(switchedToBlocklist);
+        Assert.Equal(NotificationFilteringMode.Blocklist, service.GetSnapshot().Mode);
+
+        // Actual filtering & forwarding policy decisions: WhatsApp rejected, Chrome allowed.
+        NotificationFilterDecision whatsAppDecision = service.Evaluate(whatsApp);
+        Assert.False(whatsAppDecision.ShouldForward);
+        Assert.Equal(NotificationFilteringMode.Blocklist, whatsAppDecision.ActiveMode);
+
+        ForwardingDecision whatsAppForwardDecision = forwardingPolicy.TryReserveForForwarding(
+            whatsApp,
+            ntfySettings,
+            hasResolvedToken: true,
+            filterEvaluator: service);
+        Assert.False(whatsAppForwardDecision.ShouldForward);
+        Assert.Equal(ForwardingDecisionKind.RejectFiltered, whatsAppForwardDecision.Kind);
+
+        Assert.True(service.Evaluate(chrome).ShouldForward);
+        ForwardingDecision chromeForwardDecision = forwardingPolicy.TryReserveForForwarding(
+            chrome,
+            ntfySettings,
+            hasResolvedToken: true,
+            filterEvaluator: service);
+        Assert.True(chromeForwardDecision.ShouldForward);
+
+        // UI item presentation reflects active Blocklist state immediately.
+        NotificationFilterSettings snap = service.GetSnapshot();
+        var whatsAppVm = new DiscoveredAppItemViewModel(
+            snap.Applications.Single(a => a.DisplayName == "WhatsApp"),
+            snap.Mode);
+        var chromeVm = new DiscoveredAppItemViewModel(
+            snap.Applications.Single(a => a.DisplayName == "Google Chrome"),
+            snap.Mode);
+
+        Assert.False(whatsAppVm.WillForward);
+        Assert.Equal("Blocked • Notifications excluded", whatsAppVm.EffectiveStatusLabel);
+        Assert.True(chromeVm.WillForward);
+        Assert.Equal("Default • Forwards", chromeVm.EffectiveStatusLabel);
+
+        // Simulate full application / Windows restart by constructing a fresh store + service from disk.
+        var restartedStore = new NotificationFilterSettingsStore(ws.Logger, cfgPath);
+        var restartedService = new NotificationFilteringService(restartedStore, ws.Logger);
+
+        Assert.Equal(NotificationFilteringMode.Blocklist, restartedService.GetSnapshot().Mode);
+        Assert.False(restartedService.Evaluate(whatsApp).ShouldForward);
+        Assert.True(restartedService.Evaluate(chrome).ShouldForward);
+    }
+
+    [Fact]
+    public void BlockingAlreadyStoredBlockRuleWhileInAllApplicationsMode_StillAutoSwitchesToBlocklist_AndAllAppsLabelIsNeverMisleading()
+    {
+        using var ws = new TestTempWorkspace();
+        string cfgPath = ws.GetFilePath("filter-settings.json");
+        var store = new NotificationFilterSettingsStore(ws.Logger, cfgPath);
+
+        // Simulate legacy state where WhatsApp had Rule=Block stored while Mode remained AllApplications.
+        var initial = new NotificationFilterSettings(
+            NotificationFilteringMode.AllApplications,
+            [
+                new KnownNotificationApplication(
+                    "5319275A.WhatsAppDesktop_cv1g1gvanyjgm!App",
+                    "5319275A.WhatsAppDesktop_cv1g1gvanyjgm!App",
+                    "WhatsApp",
+                    ApplicationForwardingRule.Block)
+            ]);
+        Assert.True(store.Save(initial, out _));
+
+        var service = new NotificationFilteringService(store, ws.Logger);
+        var whatsApp = TestNotificationFactory.Create(
+            20,
+            aumid: "5319275A.WhatsAppDesktop_cv1g1gvanyjgm!App",
+            displayName: "WhatsApp");
+
+        // While in AllApplications mode, UI must NEVER start with "Blocked" when rule is inactive.
+        var inactiveVm = new DiscoveredAppItemViewModel(
+            service.GetSnapshot().Applications.Single(),
+            NotificationFilteringMode.AllApplications);
+        Assert.True(inactiveVm.WillForward);
+        Assert.DoesNotContain("Blocked", inactiveVm.EffectiveStatusLabel, StringComparison.OrdinalIgnoreCase);
+
+        // Clicking Block again while in AllApplications mode still switches Mode to Blocklist immediately.
+        Assert.True(service.SetApplicationRule(
+            "5319275A.WhatsAppDesktop_cv1g1gvanyjgm!App",
+            ApplicationForwardingRule.Block,
+            out _,
+            out bool switched));
+        Assert.True(switched);
+        Assert.Equal(NotificationFilteringMode.Blocklist, service.GetSnapshot().Mode);
+        Assert.False(service.Evaluate(whatsApp).ShouldForward);
     }
 }

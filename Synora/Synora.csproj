@@ -18,7 +18,7 @@
     <AppxPackageSigningEnabled>False</AppxPackageSigningEnabled>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <Version>0.2.0</Version>
+    <Version>0.2.1</Version>
     <Authors>Synora</Authors>
     <Description>Seamlessly connected. Never miss a notification.</Description>
   </PropertyGroup>

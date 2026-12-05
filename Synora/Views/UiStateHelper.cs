@@ -226,6 +226,9 @@ public static partial class UiStateHelper
         _ => StatusTone.Success
     };
 
+    public static StatusTone GetAppForwardingTone(bool willForward) =>
+        willForward ? StatusTone.Success : StatusTone.Error;
+
     public static StatusTone GetRelayTone(bool isConnected, bool isPaired) =>
         isConnected && isPaired ? StatusTone.Success :
         isConnected ? StatusTone.Info :

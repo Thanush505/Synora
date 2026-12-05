@@ -40,25 +40,25 @@ public sealed class DiscoveredAppItemViewModel
         {
             NotificationFilteringMode.AllApplications => rule switch
             {
-                ApplicationForwardingRule.Allow => (true, "Allowed • Forwards"),
-                ApplicationForwardingRule.Block => (true, "Blocked rule saved • Forwards (All Apps mode)"),
+                ApplicationForwardingRule.Allow => (true, "Forwards • All Apps mode"),
+                ApplicationForwardingRule.Block => (true, "Forwards • All Apps mode (rule inactive)"),
                 _ => (true, "Default • Forwards")
             },
 
             NotificationFilteringMode.Allowlist => rule switch
             {
                 ApplicationForwardingRule.Allow => (true, "Allowed • Forwards"),
-                ApplicationForwardingRule.Block => (false, "Blocked • Filtered"),
-                _ => (false, "Not in Allowlist • Filtered")
+                ApplicationForwardingRule.Block => (false, "Blocked • Notifications excluded"),
+                _ => (false, "Not in Allowlist • Notifications excluded")
             },
 
             NotificationFilteringMode.Blocklist => rule switch
             {
-                ApplicationForwardingRule.Block => (false, "Blocked • Filtered"),
+                ApplicationForwardingRule.Block => (false, "Blocked • Notifications excluded"),
                 ApplicationForwardingRule.Allow => (true, "Allowed • Forwards"),
                 _ => (true, "Default • Forwards")
             },
 
-            _ => (false, "Filtered")
+            _ => (false, "Notifications excluded")
         };
 }

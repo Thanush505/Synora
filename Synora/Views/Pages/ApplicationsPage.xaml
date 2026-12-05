@@ -171,17 +171,9 @@
                                         </StackPanel>
 
                                         <!-- Effective Forwarding Status -->
-                                        <Border Grid.Column="2"
-                                                CornerRadius="8"
-                                                Padding="10,5"
-                                                Background="{StaticResource SynoraCardBrush}"
-                                                BorderBrush="{StaticResource SynoraBorderBrush}"
-                                                BorderThickness="1"
-                                                VerticalAlignment="Center">
-                                            <TextBlock Text="{x:Bind EffectiveStatusLabel}"
-                                                       FontSize="12"
-                                                       Foreground="{StaticResource SynoraTextSecondaryBrush}" />
-                                        </Border>
+                                        <controls:StatusPill Grid.Column="2"
+                                                             Text="{x:Bind EffectiveStatusLabel}"
+                                                             Tone="{x:Bind views:UiStateHelper.GetAppForwardingTone(WillForward)}" />
 
                                         <!-- Actions -->
                                         <StackPanel Grid.Column="3"

@@ -277,8 +277,17 @@ public sealed class NotificationFilteringService : INotificationFilterEvaluator
         return saved;
     }
 
-    public bool SetApplicationRule(string appKey, ApplicationForwardingRule rule, out string? errorMessage)
+    public bool SetApplicationRule(string appKey, ApplicationForwardingRule rule, out string? errorMessage) =>
+        SetApplicationRule(appKey, rule, out errorMessage, out _);
+
+    public bool SetApplicationRule(
+        string appKey,
+        ApplicationForwardingRule rule,
+        out string? errorMessage,
+        out bool switchedToBlocklist)
     {
+        switchedToBlocklist = false;
+
         if (string.IsNullOrWhiteSpace(appKey))
         {
             errorMessage = "Application identifier is required.";
@@ -302,18 +311,38 @@ public sealed class NotificationFilteringService : INotificationFilterEvaluator
                 return false;
             }
 
-            if (existing.Rule == rule)
+            bool autoSwitchToBlocklist = _mode == NotificationFilteringMode.AllApplications
+                && rule == ApplicationForwardingRule.Block;
+
+            if (existing.Rule == rule && !autoSwitchToBlocklist)
             {
                 errorMessage = null;
                 return true;
             }
 
             _appsByKey[normalizedKey] = existing with { Rule = rule };
+
+            if (autoSwitchToBlocklist)
+            {
+                _mode = NotificationFilteringMode.Blocklist;
+                switchedToBlocklist = true;
+            }
+
             snapshot = CreateSnapshotLocked();
         }
 
         bool saved = _store.Save(snapshot, out errorMessage);
-        _logger.Info("Filtering", $"Updated rule for AppKey='{normalizedKey}' to {rule}.");
+        if (switchedToBlocklist)
+        {
+            _logger.Info(
+                "Filtering",
+                $"Updated rule for AppKey='{normalizedKey}' to {rule} and automatically switched FilteringMode from AllApplications to Blocklist.");
+        }
+        else
+        {
+            _logger.Info("Filtering", $"Updated rule for AppKey='{normalizedKey}' to {rule}.");
+        }
+
         SettingsChanged?.Invoke(this, snapshot);
         return saved;
     }
